@@ -2,8 +2,8 @@
 tags: [dacha, backend]
 ---
 
-> обновлено: 2026-09-24
-> проверено: 2026-07-29
+> обновлено: 2026-11-08
+> проверено: 2026-11-08
 
 
 # Backend
@@ -17,8 +17,8 @@ backend/src/
 ├── plugins/db.js          — pg Pool
 ├── routes/                — auth, billing, promo, guide, gardens, beds, crops,
 │                             plantings, actions, photos, feed, recommendations,
-│                             today, moon-calendar, weather, harvests, reminders,
-│                             push-tokens, analytics, geocode, unsubscribe
+│                             today, season-works, blog, seeds, moon-calendar, weather,
+│                             harvests, reminders, push-tokens, analytics, geocode, unsubscribe
 ├── services/
 │   ├── weatherService.js  — Open-Meteo
 │   ├── pushService.js     — RuStore Push API
@@ -36,12 +36,12 @@ backend/src/
 │   ├── todayLogic.js      — buildTasks / formatTasks (чистые функции)
 │   ├── access.js          — hasAccess / requireAccess (биллинг-гейт)
 │   └── regionCoords.js
-└── db/migrations/         — SQL миграции 001–059
+└── db/migrations/         — SQL миграции 001–095
 ```
 
 ## Тесты
-**vitest**, не jest. Запуск: `npm test`. 493/493 на момент последнего обновления.
-См. `TESTING.md` в репо.
+**vitest**, не jest. Запуск: `npm test`. 699/699 на 2026-10-03 (код-ревью безопасности), число растёт
+с каждым контентным/фикс-батчем — текущее см. `TESTING.md`/`npm test` в репо, не фиксировать здесь.
 
 ## Полив — один расчёт на три точки (2026-08-03)
 `utils/todayLogic.wateringStatus(planting, weather, lastWatered, lastRain, today)` — источник
@@ -57,6 +57,13 @@ backend/src/
 среза. Детали — `session-note.md` (2026-08-03).
 
 ## Недавно добавлено
+- **2026-10-03 — код-ревью безопасности (ветка `fix/security-review`, см. `session-note.md`):**
+  критично закрыты (1) обход гейта через подделанный вебхук ЮKassa — раньше решало тело запроса
+  (`event==='payment.succeeded'`), теперь только статус перезапрошенного у ЮKassa объекта; (2)
+  `POST /auth/subscription` **удалён** — давал Про на 7 дней любому аккаунту, включая гостя;
+  (3) админ по БД (email+`email_verified`) вместо доверия email из JWT; (4) атомарный claim на
+  вебхуке против гонки повторных вызовов; (5) `crypto.randomInt` вместо `Math.random` для кодов
+  из письма + лимит 5 попыток (миграция **095** `email_codes.attempts`). Тесты 699/699.
 - **2026-09-23 — гостевой режим**: миграция 092, `POST /auth/guest` (идемпотентен по `guest_device_id`),
   `POST /auth/guest/claim` (email/пароль в ту же строку `users`), декоратор `requireAccount`
   (403 `account_required`) на оплате/промокоде/смене пароля и email. Тесты — `guest.test.js`.
@@ -67,13 +74,16 @@ backend/src/
 - `garden_beds` (грядки + севооборот, миграции 052/053) — таблица создавалась суперюзером, GRANT для `dacha_user` пришлось докатывать отдельной миграцией 055 (урок: явный GRANT нужен всегда, если DDL идёт не от `dacha_user`).
 
 ## Деплой
-VPS — read-only зеркало `origin/main`, деплой через `reset --hard`, не `git pull`.
+⚠️ **С 2026-09-24 НЕ `reset --hard`** — VPS read-only зеркало `origin/main`, но деплой через
+`git fetch origin && git merge --ff-only origin/main` (падает с ошибкой, если сервер разошёлся
+с main, а не тихо расходится дальше).
 ```bash
-cd /var/www/dacha-api && git fetch origin && git reset --hard origin/main
+cd /var/www/dacha-api && git fetch origin && git merge --ff-only origin/main
 cd backend && npm install   # если менялись зависимости
 pm2 restart dacha-api
 ```
-Полная цепочка миграций НЕ идемпотентна (падает на 009). Новые — точечно. Подробнее [[07 Деплой и инфраструктура]].
+Полная цепочка миграций НЕ идемпотентна (падает на 009, рецидив на 073 — см. [[05 База данных]]).
+Новые — точечно. Подробнее [[07 Деплой и инфраструктура]].
 
 ## Связано
 [[01 Архитектура]] · [[05 База данных]] · [[06 Монетизация]]

@@ -2,13 +2,16 @@
 tags: [dacha, android]
 ---
 
-> обновлено: 2026-09-24
-> проверено: 2026-07-29
+> обновлено: 2026-11-08
+> проверено: 2026-11-08
 
 
 # Android
 
-Package: `ru.dachakalend.app` · minSdk 26 · target/compileSdk 36 · флейворы `rustore`/`gplay` (Samsung-флейвор и весь рекламный стек РСЯ удалены из кода 2026-06-30, платная модель).
+Package: `ru.dachakalend.app` · minSdk 26 · target/compileSdk 36 · флейворы `rustore`/`gplay`.
+✅ **Проверено 2026-11-08: samsung-флейвор физически удалён** — в `android/app/src/` остались только
+`gplay`/`main`/`rustore`/`test`, в `build.gradle.kts` от него только комментарий. Старая пометка
+«код не удалён, не срочно» ([[10 Открытые развилки]], `summary.md`) устарела.
 
 ## Структура
 ```
@@ -45,11 +48,13 @@ RuStore Push (флейвор rustore) / FCM (gplay). Дедупликация м
 [[01 Архитектура]] · [[02 Backend]] · [[08 Статус и бэклог]]
 
 ## Версии и релизы
-- **vc18 / 1.0.15 — собран 2026-09-24, ждёт загрузки** (Google Play + RuStore одной версией): гостевой
-  режим (`GuestStartScreen`, `GuestAuthenticator` — продление токена гостя на 401, шторка
-  «Сохраните записи»), блок «На этой неделе» (`ui/today/SeasonWorksCard.kt`), подписка в
-  `AccountSection`, `ui/common/DateField` (дата календарём), шторки-формы во весь экран — правила в
-  `android/CONVENTIONS.md` («Шторка-ФОРМА»). В сторах сейчас vc17 / 1.0.14 (17.09).
+- **✅ Актуальная версия в сторах — vc18 / 1.0.15** (собрана 2026-09-24, загружена владельцем в
+  RuStore и Google Play тем же днём): гостевой режим (`GuestStartScreen`, `GuestAuthenticator` —
+  продление токена гостя на 401, шторка «Сохраните записи»), блок «На этой неделе»
+  (`ui/today/SeasonWorksCard.kt`), подписка в `AccountSection`, `ui/common/DateField` (дата
+  календарём), шторки-формы во весь экран — правила в `android/CONVENTIONS.md` («Шторка-ФОРМА»).
+  Релиза после vc18 не было — ноябрьская работа (блог, безопасность, аналитика) не требовала
+  Android-сборки.
 - Ниже — история до vc12 (не обновлялась между vc12 и vc17, актуальное — `summary.md`).
 - В магазинах (Google Play и RuStore одновременно): **vc11 / 1.0.8** — тёмная тема, «Мои семена»,
   советы дня по культуре, фиксы шторок и дат на «Урожае», просмотр фото пакетика (модерация
@@ -70,5 +75,5 @@ RuStore Push (флейвор rustore) / FCM (gplay). Дедупликация м
 - **Напоминание об осмотре посадки**: периодический локальный пуш через WorkManager
   (раз в день / 2 / 3 дня), backend не участвует.
 - **Запрос оценки**: `AppReview.kt` во флейворе rustore зовёт нативный флоу RuStore
-  (`requestReviewFlow`/`launchReviewFlow`) на 6-й день использования, один раз.
-  В gplay — заглушка no-op: Google Play In-App Review подключим после публикации там.
+  (`requestReviewFlow`/`launchReviewFlow`) на 6-й день использования, один раз. В gplay заглушка
+  заменена на реальный Google Play In-App Review (коммит `fedbd6f`, после публикации в Google Play).
