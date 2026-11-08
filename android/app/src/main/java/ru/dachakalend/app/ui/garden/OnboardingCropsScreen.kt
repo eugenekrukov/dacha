@@ -77,7 +77,7 @@ fun OnboardingCropsScreen(
             color = MaterialTheme.colorScheme.onBackground
         )
         Text(
-            "Выберите культуры — добавим их в посадки",
+            "Покажем, что делать с каждой из них уже сегодня — полив, подкормка, сроки",
             fontFamily = NunitoFamily,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -201,11 +201,14 @@ fun OnboardingCropsScreen(
 
         Spacer(Modifier.height(16.dp))
 
+        // Button (filled) — главное CTA; TextButton — второстепенное действие («Пропустить»),
+        // UI_MANIFEST.md §3.4. Раньше это была одна кнопка, менявшая роль при 0 выбранных —
+        // «Пропустить» выглядел равноценной опцией, а не запасным путём.
         Button(
             onClick = { viewModel.addSelected() },
             modifier = Modifier.fillMaxWidth().height(52.dp),
             shape = RoundedCornerShape(16.dp),
-            enabled = !state.isSaving
+            enabled = !state.isSaving && state.selected.isNotEmpty()
         ) {
             if (state.isSaving) {
                 CircularProgressIndicator(
@@ -214,9 +217,8 @@ fun OnboardingCropsScreen(
                     strokeWidth = 2.dp
                 )
             } else {
-                val count = state.selected.size
                 Text(
-                    text = if (count == 0) "Пропустить" else "Добавить ($count)",
+                    text = "Добавить (${state.selected.size})",
                     fontFamily = NunitoFamily,
                     fontWeight = FontWeight.Black,
                     maxLines = 1,
@@ -224,6 +226,13 @@ fun OnboardingCropsScreen(
                     overflow = TextOverflow.Ellipsis
                 )
             }
+        }
+
+        TextButton(
+            onClick = { viewModel.skip() },
+            enabled = !state.isSaving
+        ) {
+            Text("Пропустить", fontFamily = NunitoFamily, fontWeight = FontWeight.SemiBold)
         }
 
         Spacer(Modifier.height(24.dp))

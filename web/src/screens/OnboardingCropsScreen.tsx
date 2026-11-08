@@ -55,9 +55,11 @@ export default function OnboardingCropsScreen() {
       return next
     })
 
+  const skip = () => navigate('/today', { replace: true })
+
   const addSelected = async () => {
     if (selected.size === 0 || !active) {
-      navigate('/today', { replace: true })
+      skip()
       return
     }
     setSaving(true)
@@ -82,7 +84,9 @@ export default function OnboardingCropsScreen() {
       <div className="flex flex-col items-center text-center">
         <span className="text-5xl" aria-hidden>🌱</span>
         <h1 className="mt-2 text-2xl font-black">Что вы выращиваете?</h1>
-        <p className="font-semibold text-muted">Выберите культуры — добавим их в посадки</p>
+        <p className="font-semibold text-muted">
+          Покажем, что делать с каждой из них уже сегодня — полив, подкормка, сроки
+        </p>
       </div>
 
       {loading ? (
@@ -164,8 +168,23 @@ export default function OnboardingCropsScreen() {
             </div>
           )}
 
-          <button className="dacha-btn mt-3 h-[52px] shrink-0" disabled={saving} onClick={addSelected}>
-            {saving ? '…' : selected.size === 0 ? 'Пропустить' : `Добавить (${selected.size})`}
+          {/* Button — главное CTA; текстовая ссылка — второстепенное действие («Пропустить»).
+              Раньше это была одна кнопка, менявшая роль при 0 выбранных — «Пропустить» выглядел
+              равноценной опцией, а не запасным путём. */}
+          <button
+            className="dacha-btn mt-3 h-[52px] shrink-0"
+            disabled={saving || selected.size === 0}
+            onClick={addSelected}
+          >
+            {saving ? '…' : `Добавить (${selected.size})`}
+          </button>
+          <button
+            type="button"
+            className="mt-2 shrink-0 py-1 text-sm font-bold text-link underline disabled:opacity-50"
+            disabled={saving}
+            onClick={skip}
+          >
+            Пропустить
           </button>
         </>
       )}

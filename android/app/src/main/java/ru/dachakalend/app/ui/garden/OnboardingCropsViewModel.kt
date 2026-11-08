@@ -59,6 +59,10 @@ class OnboardingCropsViewModel @Inject constructor(
         )
     }
 
+    fun skip() {
+        _uiState.value = _uiState.value.copy(done = true)
+    }
+
     fun addSelected() {
         val selected = _uiState.value.selected
         if (selected.isEmpty()) {
