@@ -44,8 +44,20 @@ export default function App() {
     return (
       <>
         <Routes>
-          <Route path="/login" element={<LoginScreen />} />
           <Route path="/reset-password" element={<PasswordResetScreen />} />
+          {/* Тот же каркас и меню, что после входа: справочник открыт всем,
+              личные вкладки показывают вход (после входа — туда же, где был). */}
+          <Route element={<Layout />}>
+            <Route path="/login" element={<LoginScreen />} />
+            <Route path="/reference" element={<ReferenceScreen />} />
+            <Route path="/crops" element={<CropsScreen />} />
+            <Route path="/crops/:id" element={<CropDetailScreen />} />
+            <Route path="/guide" element={<GuideScreen />} />
+            <Route path="/guide/:slug" element={<GuideDetailScreen />} />
+            {['/today', '/calendar', '/plantings', '/profile'].map((p) => (
+              <Route key={p} path={p} element={<LoginScreen />} />
+            ))}
+          </Route>
           <Route path="*" element={<Navigate to="/login" replace />} />
         </Routes>
         <CookieConsentBanner />

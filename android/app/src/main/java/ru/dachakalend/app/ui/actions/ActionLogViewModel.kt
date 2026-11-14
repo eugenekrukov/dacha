@@ -70,11 +70,23 @@ fun careTaskActionType(careTaskName: String?): String {
  * Для «Обработки» подставляем «от чего - препарат» (например, «от капустной мухи - Базудин»),
  * т.к. это уточняет действие. Для остального — null (пустая заметка).
  */
+// Рекомендованный препарат для care-задач-обработок — фолбэк, когда product не пришёл
+// (кэш pending-задач на «Посадках» его не хранит). Зеркало CARE_TASK_PRODUCT в backend
+// todayLogic.js и web api/schedule.ts.
+val CARE_TASK_PRODUCT = mapOf(
+    "Обработка от фитофторы" to "Ридомил Голд, бордоская смесь",
+    "Обработка от капустной мухи" to "Базудин",
+    "Обработка от серой гнили" to "Свитч, Фундазол",
+    "Обработка от мучнистой росы" to "Топаз, коллоидная сера",
+    "Обработка от тли" to "Фитоверм, зелёное мыло",
+    "Обработка от колорадского жука" to "Престиж, Командор",
+)
+
 fun treatmentNote(careTaskName: String?, product: String? = null): String? {
     if (careTaskName == null) return null
     if (careTaskActionType(careTaskName) != "treatment") return null
     val target = careTaskName.replaceFirst(Regex("(?i)^обработка\\s*"), "").trim().ifBlank { null }
-    val prod = product?.trim()?.ifBlank { null }
+    val prod = (product ?: CARE_TASK_PRODUCT[careTaskName])?.trim()?.ifBlank { null }
     return when {
         target != null && prod != null -> "$target - $prod"
         else                           -> target ?: prod

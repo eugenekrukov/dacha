@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { Pencil, ArrowLeft, Lock } from 'lucide-react'
 import { api, ApiError } from '../api/client'
 import { STAGE_LABELS, actionLabel, formatDate } from '../api/labels'
-import { buildSchedule, careTaskActionType, collapseActions, type SchedStatus } from '../api/schedule'
+import { buildSchedule, careTaskActionType, collapseActions, treatmentNote, type SchedStatus } from '../api/schedule'
 import { useGardens } from '../garden/GardenContext'
 import { CareSection, NeighborsSection } from '../components/CropCare'
 import ProblemList from '../components/ProblemList'
@@ -38,6 +38,7 @@ export default function PlantingDetailScreen() {
   const [logging, setLogging] = useState(false)
   // Тип действия, с которым открыть лист — клик по строке расписания (см. openForRow)
   const [preselectType, setPreselectType] = useState<string | null>(null)
+  const [preselectNote, setPreselectNote] = useState<string | undefined>(undefined)
   const [tab, setTab] = useState<Tab>('planting')
   // Бамп при записи действия — чтобы лента дневника перечитала фото, прикреплённые к действию.
   const [photoRefresh, setPhotoRefresh] = useState(0)
@@ -232,7 +233,7 @@ export default function PlantingDetailScreen() {
           {!locked && (
             <button
               className="dacha-btn flex items-center justify-center gap-2"
-              onClick={() => { setPreselectType(null); setLogging(true) }}
+              onClick={() => { setPreselectType(null); setPreselectNote(undefined); setLogging(true) }}
             >
               <Pencil size={18} aria-hidden /> Записать действие
             </button>
@@ -259,8 +260,12 @@ export default function PlantingDetailScreen() {
                       ? 'transplanting'
                       : n.includes('полив')
                         ? 'watering'
-                        : (careTaskActionType(row.name) ?? 'other')
+                        : n.includes('урожай')
+                          ? 'harvest'
+                          : (careTaskActionType(row.name) ?? 'other')
                     setPreselectType(type)
+                    // Обработка: «от чего - препарат» в заметку, как из задачи дня (TodayScreen.preselectFor)
+                    setPreselectNote(treatmentNote(row.name, row.product))
                     setLogging(true)
                   }}
                 />
@@ -323,6 +328,7 @@ export default function PlantingDetailScreen() {
           plantingId={plantingId}
           cropName={planting.crop_name}
           preselectedType={preselectType}
+          initialNote={preselectNote}
           onClose={() => setLogging(false)}
           onLogged={() => {
             setLogging(false)

@@ -4,6 +4,7 @@ import { api, ApiError } from '../api/client'
 import { ACTION_CATALOG } from '../api/labels'
 import { actionIcon } from '../ui/icons'
 import SubscribeCta from './SubscribeCta'
+import HarvestLogModal from './HarvestLogModal'
 import type { ActionLog, CropRef } from '../api/types'
 
 interface Props {
@@ -97,6 +98,23 @@ export default function ActionLogSheet({
     }
   }
 
+  // «Сбор урожая» — не обычное действие: пишем в harvests (вес/штуки, «весь урожай» → стадия done),
+  // иначе задача «Убрать урожай» не закрывается и посадка не уходит из списка.
+  // Отмена возвращает к выбору действия, если урожай не был предвыбран.
+  if (type === 'harvest' && targets.length === 1) {
+    return (
+      <HarvestLogModal
+        plantingId={targets[0].id}
+        cropName={targets[0].name}
+        onClose={preselectedType === 'harvest' ? onClose : () => setType(null)}
+        onLogged={() => {
+          onLogged('harvest')
+          onClose()
+        }}
+      />
+    )
+  }
+
   return (
     <div
       className="fixed inset-0 z-30 flex items-end justify-center bg-black/40 sm:items-center"
@@ -135,7 +153,8 @@ export default function ActionLogSheet({
         <p className="mb-3 font-bold text-muted">Что сделали?</p>
 
         <div className="grid grid-cols-2 gap-2">
-          {ACTION_CATALOG.map((a) => {
+          {/* Урожай пишется по одной посадке (вес у каждой свой) — в групповом листе его нет */}
+          {ACTION_CATALOG.filter((a) => a.type !== 'harvest' || targets.length === 1).map((a) => {
             const Icon = actionIcon(a.type)
             const selected = type === a.type
             return (

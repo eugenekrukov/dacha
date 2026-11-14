@@ -389,6 +389,7 @@ class PlantingsViewModel @Inject constructor(
             "fertilizing_due" -> loggedType == "fertilizing"
             "transplant_due"  -> loggedType == "transplanting"
             "care_task_due"   -> loggedType == careTaskActionType(pending.careTaskName)
+            "harvest_due"     -> loggedType == "harvest"
             else              -> false
         }
         if (!satisfies) return

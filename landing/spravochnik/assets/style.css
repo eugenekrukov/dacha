@@ -104,3 +104,8 @@ footer{padding:46px 0;text-align:center;color:var(--muted);font-weight:700;font-
 .pagination a{background:var(--paper);border:1px solid var(--line);color:var(--ink)}
 .pagination a:hover{border-color:var(--orange);text-decoration:none}
 .pagination .current{background:var(--orange);color:#fff}
+/* Хаб справочника: разделы с превью-карточками (renderHub в generate-spravochnik.js) */
+.hub-section{margin:36px 0}
+.hub-section h2{font-size:26px;margin-bottom:4px}
+.hub-section h3{font-size:18px;margin:18px 0 -6px;color:var(--ink)}
+.hub-more{display:inline-block;font-weight:800;margin-top:-4px}

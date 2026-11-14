@@ -18,6 +18,9 @@ const TABS: { key: Tab; label: string }[] = [
   { key: 'articles', label: 'Статьи' },
 ]
 const ARTICLES_PAGE = 20
+// Превью на обзоре «Все»: культур — по 6 в группе (2–3 ряда сетки), болезней/статей — по 4.
+const PREVIEW = 6
+const PREVIEW_GUIDE = 4
 
 export default function ReferenceScreen() {
   const [params, setParams] = useSearchParams()
@@ -74,11 +77,12 @@ export default function ReferenceScreen() {
     [articles, q],
   )
 
-  // Пустой запрос → только активный сегмент («Все» → статьи, свежее содержимое раздела).
-  // Непустой запрос → все три корпуса сразу, сегмент фильтрует группу.
+  // «Все» без поиска — обзор: по разделу превью-карточки + «Все N →» (переключает сегмент).
+  // Иначе (сегмент или поиск) — полные списки; при поиске «Все» показывает три корпуса сразу.
+  const overview = tab === 'all' && !q
   const showCrops = q ? tab === 'all' || tab === 'crops' : tab === 'crops'
   const showGuide = q ? tab === 'all' || tab === 'guide' : tab === 'guide'
-  const showArticles = q ? tab === 'all' || tab === 'articles' : tab === 'all' || tab === 'articles'
+  const showArticles = q ? tab === 'all' || tab === 'articles' : tab === 'articles'
 
   const nothingFound = q !== '' && matchedCrops.length === 0 && matchedGuide.length === 0 && matchedArticles.length === 0
 
@@ -134,6 +138,32 @@ export default function ReferenceScreen() {
           <span className="text-3xl">🔍</span>
           <p className="font-semibold text-muted">Ничего не найдено по «{query.trim()}»</p>
         </div>
+      ) : overview ? (
+        <>
+          <Overview title="Культуры" count={crops.length} onMore={() => setTab('crops')}>
+            {/* CropList сам делит на «Однолетние»/«Многолетние» — даём по превью из каждой группы */}
+            <CropList
+              crops={[
+                ...crops.filter((c) => !c.is_perennial).slice(0, PREVIEW),
+                ...crops.filter((c) => c.is_perennial).slice(0, PREVIEW),
+              ]}
+            />
+          </Overview>
+          <Overview title="Болезни и вредители" count={guideEntries.length} onMore={() => setTab('guide')}>
+            <GuideList
+              entries={(['deficiency', 'disease', 'pest'] as const).flatMap((k) =>
+                guideEntries.filter((e) => e.kind === k).slice(0, PREVIEW_GUIDE),
+              )}
+            />
+          </Overview>
+          <Overview title="Статьи" count={articlesTotal} onMore={() => setTab('articles')}>
+            {articles.length > 0 ? (
+              <ArticleList articles={articles.slice(0, PREVIEW_GUIDE)} source="reference" />
+            ) : (
+              <p className="dacha-card p-4 font-semibold text-muted">Статей пока нет.</p>
+            )}
+          </Overview>
+        </>
       ) : (
         <>
           {showGuide && matchedGuide.length > 0 && (
@@ -174,5 +204,19 @@ function Section({ title, children }: { title?: string; children: ReactNode }) {
       <h2 className="text-lg font-black">{title}</h2>
       {children}
     </div>
+  )
+}
+
+function Overview({ title, count, onMore, children }: { title: string; count: number; onMore: () => void; children: ReactNode }) {
+  return (
+    <section className="flex flex-col gap-3">
+      <h2 className="text-xl font-black">{title}</h2>
+      {children}
+      {count > 0 && (
+        <button onClick={onMore} className="text-link w-fit text-sm font-bold">
+          Все {title.toLowerCase()} ({count}) →
+        </button>
+      )}
+    </section>
   )
 }

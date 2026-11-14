@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { NavLink, useLocation, Outlet } from 'react-router-dom'
 import { api } from '../api/client'
-import { useGardens } from '../garden/GardenContext'
-import { Home, Sprout, CalendarDays, BookOpen, User, type LucideIcon } from 'lucide-react'
+import { useGardenId } from '../garden/GardenContext'
+import { useAuth } from '../auth/AuthContext'
+import { Home, Sprout, CalendarDays, BookOpen, User, LogIn, type LucideIcon } from 'lucide-react'
 import Sunflower from '../ui/Sunflower'
 
 type Item = { to: string; label: string; icon: LucideIcon }
@@ -41,8 +42,14 @@ const bottomItem = (isActive: boolean) =>
     isActive ? 'bg-primary/10 text-primary' : 'text-muted'
   }`
 
+// Меню одно и то же до и после входа (Layout оборачивает и публичные маршруты, см. App.tsx).
+// Без входа «Профиль» становится «Войти»; личные вкладки показывают экран входа внутри меню.
+const LOGIN_ITEM: Item = { to: '/login', label: 'Войти', icon: LogIn }
+
 export default function Layout() {
-  const { gardenId } = useGardens()
+  const gardenId = useGardenId()
+  const { isAuthed } = useAuth()
+  const items = isAuthed ? PRIMARY : PRIMARY.map((n) => (n.to === '/profile' ? LOGIN_ITEM : n))
   // Счётчик посадок, требующих ухода (overdue_care_task) — для бейджа на табе «Посадки».
   // Обновляется при смене участка и при переходах между разделами (после лога действия
   // просроченность спадает). Payload /plantings небольшой; отдельного стора не заводим.
@@ -75,7 +82,7 @@ export default function Layout() {
           Календарь дачника
         </span>
         <nav className="hidden items-center gap-1 sm:flex">
-          {PRIMARY.map((n) => {
+          {items.map((n) => {
             const Icon = n.icon
             return (
               <NavLink
@@ -98,7 +105,7 @@ export default function Layout() {
       </main>
 
       <nav className="flex h-16 shrink-0 items-stretch justify-around border-t border-black/15 bg-white px-1 pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_20px_-4px_rgba(0,0,0,0.15)] sm:hidden">
-        {PRIMARY.map((n) => {
+        {items.map((n) => {
           const Icon = n.icon
           return (
             <NavLink key={n.to} to={n.to} className={({ isActive }) => bottomItem(isActive)}>

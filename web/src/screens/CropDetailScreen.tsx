@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Leaf, Sprout } from 'lucide-react'
 import { api, ApiError } from '../api/client'
 import { categoryLabel } from '../api/labels'
-import { useGardens } from '../garden/GardenContext'
+import { useGardenId } from '../garden/GardenContext'
+import { useAuth } from '../auth/AuthContext'
 import ProblemList from '../components/ProblemList'
 import AddPlantingForm from '../components/AddPlantingForm'
 import { CareSection, NeighborsSection } from '../components/CropCare'
@@ -20,7 +21,8 @@ const TABS: { key: Tab; label: string }[] = [
 export default function CropDetailScreen() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const { gardenId } = useGardens()
+  const gardenId = useGardenId()
+  const { isAuthed } = useAuth()
   const [crop, setCrop] = useState<Crop | null>(null)
   const [problems, setProblems] = useState<GuideEntry[]>([])
   const [loading, setLoading] = useState(true)
@@ -88,6 +90,15 @@ export default function CropDetailScreen() {
         <ProblemList entries={problems} kind="pest" cropId={crop.id} cropName={crop.name} emptyText="Вредители не отмечены." />
       )}
       {tab === 'neighbors' && <NeighborsSection crop={crop} />}
+
+      {!isAuthed && (
+        <Link
+          to={`/login?next=/crops/${crop.id}`}
+          className="dacha-btn flex items-center justify-center gap-2 py-3.5 text-base"
+        >
+          <Sprout size={18} aria-hidden /> Добавить «{crop.name}» в свой Календарь дачника →
+        </Link>
+      )}
 
       {gardenId !== -1 && (
         <button

@@ -41,6 +41,11 @@ export function GardenProvider({ children }: { children: ReactNode }) {
   )
 }
 
+// Для экранов, которые открываются и без входа (справочник, Layout): вне GardenProvider → -1.
+export function useGardenId(): number {
+  return useContext(GardenCtx)?.gardenId ?? -1
+}
+
 export function useGardens() {
   const ctx = useContext(GardenCtx)
   if (!ctx) throw new Error('useGardens must be used within GardenProvider')

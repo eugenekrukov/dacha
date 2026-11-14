@@ -41,6 +41,7 @@ import ru.dachakalend.app.data.model.Planting
 import ru.dachakalend.app.ui.actions.ActionLogBottomSheet
 import ru.dachakalend.app.ui.actions.careTaskActionType
 import ru.dachakalend.app.ui.actions.treatmentNote
+import ru.dachakalend.app.ui.harvest.HarvestLogBottomSheet
 import ru.dachakalend.app.ui.theme.NunitoFamily
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -302,6 +303,16 @@ fun PlantingsScreen(
         // пользователь записал именно то действие, что закрывает задачу.
         val pending = state.pendingTasks[planting.id]
         val overdue = planting.overdueCareTask
+        // «Пора собирать урожай» — урожай пишется в harvests (вес, «весь урожай» → done),
+        // в списке обычных действий такого пункта нет. Как задача harvest_due на «Сегодня».
+        if (overdue == null && pending?.type == "harvest_due") {
+            HarvestLogBottomSheet(
+                planting  = planting,
+                onDismiss = { viewModel.closeActionSheet() },
+                onLogged  = { viewModel.onActionLogged(planting.id, "harvest") }
+            )
+            return@let
+        }
         val preselectedType = when {
             overdue != null                    -> careTaskActionType(overdue.name)
             pending?.type == "watering_due"    -> "watering"
@@ -313,7 +324,8 @@ fun PlantingsScreen(
         // Заметка: название действия не пишем. Для подкормки — пример удобрения,
         // для «Обработки» — «от чего». Прочее — пусто.
         val preselectedNotes = when {
-            overdue != null                    -> overdue.product ?: treatmentNote(overdue.name)
+            // «от чего - препарат», как на «Сегодня» (раньше: только препарат / только «от чего»)
+            overdue != null                    -> treatmentNote(overdue.name, overdue.product)
             pending?.type == "fertilizing_due" -> pending.careTaskName
             pending?.type == "care_task_due"   -> treatmentNote(pending.careTaskName)
             else                               -> null

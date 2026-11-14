@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { Eye, EyeOff } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
 import { ApiError } from '../api/client'
@@ -10,7 +10,10 @@ export default function LoginScreen({ initialMode = 'login' }: { initialMode?: '
   const { login, register, startGuest, isGuest } = useAuth()
   const navigate = useNavigate()
   const [params] = useSearchParams()
-  const next = params.get('next')?.startsWith('/') ? params.get('next')! : '/today'
+  // Экран входа стоит и на личных вкладках (/calendar и т.п. без входа) — после входа туда же.
+  const { pathname } = useLocation()
+  const here = pathname === '/login' || pathname === '/register' ? '/today' : pathname
+  const next = params.get('next')?.startsWith('/') ? params.get('next')! : here
   const [mode, setMode] = useState<'login' | 'register'>(initialMode)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')

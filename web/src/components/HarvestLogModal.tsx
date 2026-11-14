@@ -71,7 +71,7 @@ export default function HarvestLogModal({
           checked={finishSeason}
           onChange={(e) => setFinishSeason(e.target.checked)}
         />
-        Это весь урожай в этом сезоне
+        Это весь урожай в этом сезоне — убрать культуру из задач
       </label>
       {error && <p className="text-sm font-bold text-red-600">{error}</p>}
       <div className="mt-1 flex gap-2">

@@ -81,13 +81,56 @@ function textToHtml(text) {
     .join('\n')
 }
 
-function renderHub() {
-  return `<h1>Справочник «Календаря дачника»</h1>
-<p>Всё, что приложение знает о культурах и проблемах растений — в открытом доступе.</p>
-<div class="grid">
-  <a href="/spravochnik/kultury/">🌱 Культуры: сроки посадки и ухода</a>
-  <a href="/spravochnik/problemy/">🩺 Проблемы: болезни, вредители, дефициты</a>
-</div>`
+// Хаб справочника — та же структура, что вкладка «Все» в приложении (ReferenceScreen.tsx):
+// разделы с превью-карточками и ссылкой «Все N →». Раньше были две голые плитки-ссылки.
+const HUB_PREVIEW = 6
+const HUB_PREVIEW_SMALL = 4
+
+function hubGroup(title, cardsHtml) {
+  return cardsHtml ? `<h3>${esc(title)}</h3><div class="blog-grid">${cardsHtml}</div>` : ''
+}
+
+function renderHub(crops, entries, posts) {
+  const cropCard = c => photoCard(`/spravochnik/kultury/${c.slug}/`, c.name, CATEGORY_LABELS[c.category] || c.category || '', c.image_url, '🌱')
+  const entryCard = e => photoCard(`/spravochnik/problemy/${e.slug}/`, e.name, KIND_LABELS[e.kind] || e.kind, e.image_url, '🩺')
+  const preview = (list, n) => list.slice(0, n)
+
+  let html = `<h1>Справочник «Календаря дачника»</h1>
+<p>Всё, что приложение знает о культурах и проблемах растений — в открытом доступе.</p>`
+
+  html += '<section class="hub-section"><h2>Культуры</h2>'
+  html += hubGroup('Однолетние', preview(crops.filter(c => !c.is_perennial), HUB_PREVIEW).map(cropCard).join(''))
+  html += hubGroup('Многолетние', preview(crops.filter(c => c.is_perennial), HUB_PREVIEW).map(cropCard).join(''))
+  html += `<a class="hub-more" href="/spravochnik/kultury/">Все культуры (${crops.length}) →</a></section>`
+
+  html += '<section class="hub-section"><h2>Болезни и вредители</h2>'
+  for (const kind of ['deficiency', 'disease', 'pest']) {
+    html += hubGroup(KIND_LABELS[kind], preview(entries.filter(e => e.kind === kind), HUB_PREVIEW_SMALL).map(entryCard).join(''))
+  }
+  html += `<a class="hub-more" href="/spravochnik/problemy/">Все проблемы (${entries.length}) →</a></section>`
+
+  if (posts.length) {
+    html += '<section class="hub-section"><h2>Статьи</h2><div class="blog-grid">'
+    html += posts.map(p => photoCard(`/blog/${p.slug}/`, p.title, p.dateLabel || '', p.image, '📖')).join('')
+    html += '</div><a class="hub-more" href="/blog/">Все статьи →</a></section>'
+  }
+  return html
+}
+
+// Свежие опубликованные статьи для хаба — из манифеста generate-blog.js (на VPS он есть,
+// локально может не быть — тогда раздел «Статьи» просто не рисуется).
+// ponytail: срез на момент генерации; хаб устаревает, пока справочник не перегенерируют.
+function latestPosts(n) {
+  let manifest = {}
+  try {
+    manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '.blog-manifest.json'), 'utf8'))
+  } catch { return [] }
+  const now = Date.now()
+  return Object.entries(manifest)
+    .map(([slug, m]) => ({ slug, title: m.seoTitle || m.title, dateLabel: m.dateLabel, image: m.image, at: Date.parse(m.scheduledAt) }))
+    .filter(p => !(p.at > now))
+    .sort((a, b) => (b.at || 0) - (a.at || 0))
+    .slice(0, n)
 }
 
 // Карточка с фото — тот же .blog-card/.blog-grid, что у списка блога (visual parity
@@ -271,7 +314,7 @@ async function main() {
   const cropsRes = await pool.query(
     `SELECT id, slug, name, category, family, sowing_start_day, sowing_end_day,
             transplant_days, harvest_days, watering_freq_days, frost_sensitive,
-            companion_crops, notes, image_url, image_credit
+            companion_crops, notes, image_url, image_credit, is_perennial
      FROM crops ORDER BY name ASC`
   )
   const entriesRes = await pool.query(
@@ -346,7 +389,7 @@ async function main() {
     description: 'Сроки посадки культур и лечение проблем растений — открытый справочник приложения «Календарь дачника».',
     canonical: `${SITE}/spravochnik/`,
     breadcrumbs: '<a href="/">Главная</a> / Справочник',
-    bodyHtml: renderHub(),
+    bodyHtml: renderHub(crops, entries, latestPosts(HUB_PREVIEW)),
     activeNav: 'spravochnik'
   }))
 
