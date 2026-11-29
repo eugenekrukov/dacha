@@ -25,6 +25,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import kotlinx.coroutines.launch
 import ru.dachakalend.app.ui.crops.CROP_CATEGORIES
 import ru.dachakalend.app.ui.theme.NunitoFamily
 
@@ -36,6 +37,7 @@ fun OnboardingCropsScreen(
 ) {
     val state by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
 
     // Если часть выбранных культур не создалась из-за free-лимита (сервер вернул 402) — не молчим:
     // показываем, сколько добавилось, и предлагаем перейти на Про. Уходим на done в любом случае
@@ -49,7 +51,11 @@ fun OnboardingCropsScreen(
                 actionLabel = "Перейти на Про",
                 duration = SnackbarDuration.Long
             )
+            // Сначала «Сегодня», потом Paywall поверх: onDone() очищает стек до онбординга,
+            // и в обратном порядке он закрывал только что открытый Paywall.
+            onDone()
             if (result == SnackbarResult.ActionPerformed) onOpenPaywall()
+            return@LaunchedEffect
         }
         onDone()
     }
@@ -83,6 +89,18 @@ fun OnboardingCropsScreen(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
         )
+        state.limit?.let { limit ->
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "Бесплатно до $limit посадок: выбрано ${state.selected.size} из $limit",
+                fontFamily = NunitoFamily,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onBackground,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
 
         Spacer(Modifier.height(16.dp))
 
@@ -162,7 +180,17 @@ fun OnboardingCropsScreen(
                         // одну строку — длинные названия («Капуста белокочанная») обрезались до «Капуста…».
                         // Здесь текст переносится на 2 строки, а чип растёт по высоте.
                         Surface(
-                            onClick = { viewModel.toggleCrop(crop.id) },
+                            onClick = {
+                                if (!viewModel.toggleCrop(crop.id)) scope.launch {
+                                    snackbarHostState.currentSnackbarData?.dismiss()
+                                    val result = snackbarHostState.showSnackbar(
+                                        message = "Бесплатно — до ${state.limit} посадок одновременно. Снимите одну или перейдите на Про",
+                                        actionLabel = "Перейти на Про",
+                                        duration = SnackbarDuration.Long
+                                    )
+                                    if (result == SnackbarResult.ActionPerformed) onOpenPaywall()
+                                }
+                            },
                             shape = RoundedCornerShape(16.dp),
                             color = if (selected) MaterialTheme.colorScheme.primary
                                     else MaterialTheme.colorScheme.surface,

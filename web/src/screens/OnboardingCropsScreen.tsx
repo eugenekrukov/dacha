@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Search, X } from 'lucide-react'
-import { api, ApiError } from '../api/client'
+import { api, ApiError, PLAN_LIMIT_MESSAGE } from '../api/client'
+import { useAuth } from '../auth/AuthContext'
 import { useGardens } from '../garden/GardenContext'
 import { categoryLabel } from '../api/labels'
 import SubscribeCta from '../components/SubscribeCta'
@@ -12,6 +13,7 @@ import type { Crop } from '../api/types'
 export default function OnboardingCropsScreen() {
   const navigate = useNavigate()
   const { active, loading: gardensLoading } = useGardens()
+  const { user, refresh } = useAuth()
 
   const [crops, setCrops] = useState<Crop[]>([])
   const [loading, setLoading] = useState(true)
@@ -20,6 +22,18 @@ export default function OnboardingCropsScreen() {
   const [category, setCategory] = useState<string | null>(null)
   const [selected, setSelected] = useState<Set<number>>(new Set())
   const [saving, setSaving] = useState(false)
+  // Уже созданные в этой попытке посадки: при ошибке посередине их нельзя слать повторно.
+  const [created, setCreated] = useState(0)
+
+  // Сколько культур ещё можно выбрать на free-тарифе; null — «Про»/промо, лимита нет.
+  const limit =
+    user?.subscribed || user?.promo_active ? null : Math.max(0, (user?.plantings_limit ?? 3) - created)
+
+  // Ответ логина/регистрации не содержит статуса подписки — берём актуальный из /auth/me.
+  useEffect(() => {
+    refresh().catch(() => {})
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   // Нет участка (прямой заход по URL) — онбординг бессмыслен, уводим на «Сегодня».
   // Ждём окончания загрузки садов, иначе редирект сработает на null во время загрузки.
@@ -47,13 +61,17 @@ export default function OnboardingCropsScreen() {
       ? crops.filter((c) => c.category === category)
       : crops
 
-  const toggle = (id: number) =>
-    setSelected((prev) => {
-      const next = new Set(prev)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
-    })
+  const toggle = (id: number) => {
+    const next = new Set(selected)
+    if (next.has(id)) next.delete(id)
+    else if (limit !== null && next.size >= limit) {
+      // Лимит — до сохранения, а не после: предлагаем «Про» (SubscribeCta под ошибкой).
+      setError(PLAN_LIMIT_MESSAGE)
+      return
+    } else next.add(id)
+    setSelected(next)
+    setError(null)
+  }
 
   const skip = () => navigate('/today', { replace: true })
 
@@ -65,16 +83,20 @@ export default function OnboardingCropsScreen() {
     setSaving(true)
     setError(null)
     const today = new Date().toISOString().slice(0, 10)
+    // По одной: параллельные запросы обходят проверку лимита на сервере, а после ошибки
+    // в выборе остаётся только несозданное — повтор не плодит дубли.
+    const rest = new Set(selected)
     try {
-      await Promise.all(
-        [...selected].map((cropId) =>
-          api.createPlanting({ garden_id: active.id, crop_id: cropId, planted_at: today }),
-        ),
-      )
+      for (const cropId of selected) {
+        await api.createPlanting({ garden_id: active.id, crop_id: cropId, planted_at: today })
+        rest.delete(cropId)
+      }
       // Даты выставлены = сегодня без явного выбора — пользователь сможет поправить в «Посадках».
       navigate('/plantings', { replace: true })
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Не удалось добавить посадки')
+      setCreated(created + selected.size - rest.size)
+      setSelected(rest)
       setSaving(false)
     }
   }
@@ -87,6 +109,12 @@ export default function OnboardingCropsScreen() {
         <p className="font-semibold text-muted">
           Покажем, что делать с каждой из них уже сегодня — полив, подкормка, сроки
         </p>
+        {limit !== null && (
+          <p className="mt-2 font-bold">
+            Бесплатно до {user?.plantings_limit ?? 3} посадок: выбрано {created + selected.size} из{' '}
+            {user?.plantings_limit ?? 3}
+          </p>
+        )}
       </div>
 
       {loading ? (
@@ -146,6 +174,7 @@ export default function OnboardingCropsScreen() {
                   return (
                     <button
                       key={c.id}
+                      disabled={saving}
                       onClick={() => toggle(c.id)}
                       className={`min-h-[48px] rounded-card border px-2 py-2 text-center text-xs font-bold leading-tight transition ${
                         on

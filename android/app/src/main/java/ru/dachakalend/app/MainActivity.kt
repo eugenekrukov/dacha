@@ -554,9 +554,14 @@ class MainActivity : ComponentActivity() {
                         composable(Screen.Paywall.route) {
                             PaywallScreen(
                                 onAccessGranted = {
-                                    navController.navigate(Screen.Today.route) {
-                                        popUpTo(Screen.Paywall.route) { inclusive = true }
-                                        launchSingleTop = true
+                                    // Из онбординга — обратно к выбору культур: выбор сохранён, лимит уже снят.
+                                    if (navController.previousBackStackEntry?.destination?.route == Screen.OnboardingCrops.route) {
+                                        navController.popBackStack()
+                                    } else {
+                                        navController.navigate(Screen.Today.route) {
+                                            popUpTo(Screen.Paywall.route) { inclusive = true }
+                                            launchSingleTop = true
+                                        }
                                     }
                                 },
                                 // Гостю оплата и промокод недоступны (нужен email для чека) — сначала регистрация.
