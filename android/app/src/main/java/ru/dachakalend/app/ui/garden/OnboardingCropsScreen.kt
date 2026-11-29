@@ -61,7 +61,8 @@ fun OnboardingCropsScreen(
     }
 
     Scaffold(
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+        // 124dp = кнопка 52 + «Пропустить» 48 + отступ 24: снекбар не должен закрывать «Добавить».
+        snackbarHost = { SnackbarHost(snackbarHostState, Modifier.padding(bottom = 124.dp)) }
     ) { innerPadding ->
     Column(
         modifier = Modifier
