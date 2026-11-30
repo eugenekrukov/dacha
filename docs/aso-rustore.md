@@ -166,7 +166,27 @@ What's new:
 - "My Seeds" got even smoother — add a packet photo in one tap right from the shopping list.
 - Watering and care logging across grouped beds now works even more smoothly offline.
 
-## Что нового (текущий релиз — vc18, versionName 1.0.15)
+## Что нового (текущий релиз — vc19, versionName 1.0.16)
+
+Общий текст для Google Play и RuStore (≤ 500 знаков). Анонсируем онбординг (лимит и переход в Про) и
+урожай/препарат из «Посадок»; статистику открытий статей, In-App Review (gplay) и правки безопасности
+(вебхук ЮKassa, auth) не анонсируем — не видны пользователю.
+
+Что нового:
+- Первые посадки добавлять проще: на экране выбора культур сразу видно, сколько доступно бесплатно, а «Дачник Про» можно подключить, не теряя выбранного.
+- Срок сбора урожая в «Посадках» сразу открывает окно записи урожая.
+- В заметку об обработке подставляется препарат из расписания.
+- Исправления и улучшения стабильности.
+
+English:
+
+What's new:
+- Adding your first plantings is easier: the crop picker shows how many are free, and you can upgrade to Pro without losing your selection.
+- A harvest-due item in Plantings now opens the harvest log right away.
+- Treatment notes are pre-filled with the product from the schedule.
+- Fixes and stability improvements.
+
+## Что нового (архив — vc18, versionName 1.0.15)
 
 Общий текст для Google Play и RuStore (≤ 500 знаков — лимит Google Play). Анонсируем гостевой режим
 и «На этой неделе» (стратегия 2.1 + 2.3); перенос подписки — одной строкой, удаление ссылок на соцсети
