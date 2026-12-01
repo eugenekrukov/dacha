@@ -9,6 +9,7 @@
  */
 
 const fs = require('fs')
+const path = require('path')
 
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, c => (
@@ -16,14 +17,40 @@ function esc(s) {
   ))
 }
 
+// Что записано и что реально изменилось за этот прогон: по written чистим устаревшие страницы,
+// по changed ставим lastmod в sitemap.xml.
+const written = new Set()
+const changed = new Set()
+
 function writePage(filePath, html) {
-  fs.writeFileSync(filePath, html, 'utf8')
+  const file = path.resolve(filePath)
+  written.add(file)
+  if (fs.existsSync(file) && fs.readFileSync(file, 'utf8') === html) return
+  fs.writeFileSync(file, html, 'utf8')
+  changed.add(file)
+}
+
+// Удаляет подпапки, чей index.html в этом прогоне не записан (культура удалена, страниц
+// пагинации стало меньше). Вызывать ПОСЛЕ записи: снос папки до неё лишил бы writePage
+// старой версии для сравнения, и lastmod менялся бы у всех страниц.
+function pruneStalePages(dir) {
+  if (!fs.existsSync(dir)) return
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (entry.isDirectory() && !written.has(path.resolve(dir, entry.name, 'index.html'))) {
+      fs.rmSync(path.join(dir, entry.name), { recursive: true, force: true })
+    }
+  }
+}
+
+// День по Москве: сервер в UTC, публикация в 00:00 МСК иначе получала бы вчерашнюю дату.
+function mskDate(date) {
+  return date.toLocaleDateString('sv-SE', { timeZone: 'Europe/Moscow' })
 }
 
 function countHtmlFiles(dir) {
   let count = 0
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const full = require('path').join(dir, entry.name)
+    const full = path.join(dir, entry.name)
     if (entry.isDirectory()) count += countHtmlFiles(full)
     else if (entry.name.endsWith('.html')) count += 1
   }
@@ -153,15 +180,28 @@ ${body}
  * Мердж sitemap.xml между несколькими независимыми генераторами: каждый знает только
  * свою зону (isOwned(loc)) и не трогает записи остальных. Без этого второй генератор,
  * перезаписывающий файл целиком, тихо стирал бы URL первого при следующем запуске.
+ *
+ * lastmod: явный u.lastmod → сегодня, если страница новая или её html изменился в этом
+ * прогоне → иначе прежняя дата из sitemap.xml.
+ * ponytail: прежняя дата живёт только в sitemap.xml; потеряли файл — у всех страниц будет сегодня.
  */
 function mergeSitemapUrls(sitemapPath, isOwned, freshUrls) {
-  const today = new Date().toISOString().slice(0, 10)
+  const today = mskDate(new Date())
+  const root = path.dirname(sitemapPath)
   const existingXml = fs.existsSync(sitemapPath) ? fs.readFileSync(sitemapPath, 'utf8') : ''
-  const kept = parseSitemapUrls(existingXml).filter(u => !isOwned(u.loc))
-  const fresh = freshUrls.map(u => ({ loc: u.loc, lastmod: today, freq: u.freq, priority: u.priority }))
+  const existing = parseSitemapUrls(existingXml)
+  const kept = existing.filter(u => !isOwned(u.loc))
+  const prev = new Map(existing.map(u => [u.loc, u.lastmod]))
+  const lastmodOf = (u) => {
+    if (u.lastmod) return u.lastmod
+    const file = path.resolve(path.join(root, new URL(u.loc).pathname, 'index.html'))
+    return changed.has(file) ? today : prev.get(u.loc) || today
+  }
+  const fresh = freshUrls.map(u => ({ loc: u.loc, lastmod: lastmodOf(u), freq: u.freq, priority: u.priority }))
   fs.writeFileSync(sitemapPath, renderSitemap([...kept, ...fresh]), 'utf8')
 }
 
 module.exports = {
-  esc, writePage, countHtmlFiles, articleJsonLd, breadcrumbJsonLd, faqJsonLd, renderShell, mergeSitemapUrls
+  esc, writePage, pruneStalePages, mskDate, countHtmlFiles, articleJsonLd, breadcrumbJsonLd, faqJsonLd, renderShell,
+  mergeSitemapUrls
 }

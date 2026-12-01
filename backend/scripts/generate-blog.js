@@ -28,7 +28,7 @@ const path = require('path')
 const { parseContentFile } = require('../src/services/vkContent')
 const { translitToSlug } = require('../src/utils/translit')
 const {
-  esc, writePage, renderShell, articleJsonLd, breadcrumbJsonLd, faqJsonLd, mergeSitemapUrls
+  esc, writePage, pruneStalePages, renderShell, articleJsonLd, breadcrumbJsonLd, faqJsonLd, mergeSitemapUrls
 } = require('./lib/seoPage')
 
 const SITE = 'https://calendacha.ru'
@@ -370,8 +370,7 @@ function main() {
 
   // Пагинация — по PAGE_SIZE статей. Старые страницы пагинации, которых больше не должно
   // существовать (список статей уменьшился — редкость, но не будет висеть мёртвых html),
-  // подчищаем перед повторной записью.
-  fs.rmSync(path.join(OUT_DIR, 'page'), { recursive: true, force: true })
+  // подчищаем после записи.
   const totalPages = Math.max(1, Math.ceil(allPosts.length / PAGE_SIZE))
   for (let page = 1; page <= totalPages; page++) {
     const pagePosts = allPosts.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
@@ -386,6 +385,8 @@ function main() {
       activeNav: 'blog'
     }))
   }
+
+  pruneStalePages(path.join(OUT_DIR, 'page'))
 
   // isOwned: только /blog/* — записи spravochnik/статики от другого генератора не трогаем.
   const urls = [

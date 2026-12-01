@@ -20,7 +20,8 @@ const path = require('path')
 const { translitToSlug } = require('../src/utils/translit')
 const { dayOfYearToDateLabel } = require('../src/utils/dayOfYear')
 const {
-  esc, writePage, countHtmlFiles, articleJsonLd, breadcrumbJsonLd, renderShell, mergeSitemapUrls
+  esc, writePage, pruneStalePages, mskDate, countHtmlFiles, articleJsonLd, breadcrumbJsonLd, renderShell,
+  mergeSitemapUrls
 } = require('./lib/seoPage')
 
 const SITE = 'https://calendacha.ru'
@@ -286,11 +287,13 @@ function renderEntryBody(entry, affectedCrops) {
 }
 
 function writeSitemap(crops, entries) {
+  // Статичные страницы правятся руками — их дата = mtime файла (git меняет его только у изменённых).
+  const fileDate = (name) => mskDate(fs.statSync(path.join(OUT_DIR, '..', name)).mtime)
   const urls = [
-    { loc: `${SITE}/`, priority: '1.0', freq: 'monthly' },
-    { loc: `${SITE}/offer`, priority: '0.3', freq: 'yearly' },
-    { loc: `${SITE}/privacy`, priority: '0.3', freq: 'yearly' },
-    { loc: `${SITE}/account-deletion`, priority: '0.3', freq: 'yearly' },
+    { loc: `${SITE}/`, priority: '1.0', freq: 'monthly', lastmod: fileDate('index.html') },
+    { loc: `${SITE}/offer`, priority: '0.3', freq: 'yearly', lastmod: fileDate('offer.html') },
+    { loc: `${SITE}/privacy`, priority: '0.3', freq: 'yearly', lastmod: fileDate('privacy.html') },
+    { loc: `${SITE}/account-deletion`, priority: '0.3', freq: 'yearly', lastmod: fileDate('account-deletion.html') },
     { loc: `${SITE}/spravochnik/`, priority: '0.6', freq: 'monthly' },
     { loc: `${SITE}/spravochnik/kultury/`, priority: '0.5', freq: 'monthly' },
     { loc: `${SITE}/spravochnik/problemy/`, priority: '0.5', freq: 'monthly' },
@@ -323,7 +326,7 @@ async function main() {
      FROM guide_entries ORDER BY name ASC`
   )
   const linksRes = await pool.query(
-    'SELECT crop_id, entry_id, signs, image_url, image_credit FROM crop_guide_entries'
+    'SELECT crop_id, entry_id, signs, image_url, image_credit FROM crop_guide_entries ORDER BY crop_id, entry_id'
   )
   const varietiesRes = await pool.query(
     `SELECT crop_id, name, ripening, harvest_days, is_hybrid, regions
@@ -378,9 +381,6 @@ async function main() {
     cropToVarieties.get(v.crop_id).push(v)
   }
 
-  // чистая пересборка каталога (только регенерируемые подпапки — assets/ и прочее в OUT_DIR не трогаем)
-  fs.rmSync(path.join(OUT_DIR, 'kultury'), { recursive: true, force: true })
-  fs.rmSync(path.join(OUT_DIR, 'problemy'), { recursive: true, force: true })
   fs.mkdirSync(path.join(OUT_DIR, 'kultury'), { recursive: true })
   fs.mkdirSync(path.join(OUT_DIR, 'problemy'), { recursive: true })
 
@@ -466,6 +466,10 @@ async function main() {
       ]
     }))
   }
+
+  // удалённые культуры/проблемы (assets/ и прочее в OUT_DIR не трогаем)
+  pruneStalePages(path.join(OUT_DIR, 'kultury'))
+  pruneStalePages(path.join(OUT_DIR, 'problemy'))
 
   writeSitemap(crops, entries)
 
