@@ -54,10 +54,11 @@ function transitionDoy(times, temps, rising = true) {
 // поэтому до него в архив за осенним переходом не ходим.
 const AUTUMN_ATTEMPT_FROM_DOY = 270
 
-async function fetchSeasonTemps(lat, lon, year, fetchFn = fetch) {
+// end_date — сегодня (UTC): на дату из будущего архив отвечает 400 и не отдаёт ничего.
+async function fetchSeasonTemps(lat, lon, today, fetchFn = fetch) {
   const url = 'https://archive-api.open-meteo.com/v1/archive'
     + `?latitude=${lat}&longitude=${lon}`
-    + `&start_date=${year}-03-01&end_date=${year}-12-31`
+    + `&start_date=${today.getFullYear()}-03-01&end_date=${today.toISOString().slice(0, 10)}`
     + '&daily=temperature_2m_mean&timezone=auto'
   const res = await fetchFn(url)
   if (!res.ok) throw new Error(`archive HTTP ${res.status}`)
@@ -105,7 +106,7 @@ async function refreshSeason(db, garden, today = new Date(), deps = {}) {
   if (!springStale && !autumnPending) return stored
 
   try {
-    const daily = await fetchSeasonTemps(garden.lat, garden.lon, year, fetchFn)
+    const daily = await fetchSeasonTemps(garden.lat, garden.lon, today, fetchFn)
     if (!daily) return stored
     const { spring, autumn } = splitWindows(daily.time || [], daily.temperature_2m_mean || [])
     const start = transitionDoy(spring.time, spring.temps, true)

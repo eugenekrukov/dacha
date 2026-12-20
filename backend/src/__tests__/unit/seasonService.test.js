@@ -177,3 +177,13 @@ describe('refreshSeason', () => {
     expect(requested).not.toContain('02-15')
   })
 })
+
+describe('запрос архива погоды', () => {
+  it('end_date — сегодня, а не 31 декабря: на будущую дату архив отвечает 400', async () => {
+    let url = ''
+    const fetchFn = async (u) => { url = u; return { ok: true, json: async () => ({ daily: { time: [], temperature_2m_mean: [] } }) } }
+    await refreshSeason({ query: async () => ({}) }, { id: 1, lat: 55, lon: 37 }, new Date('2026-10-05T06:00:00Z'), { fetchFn })
+    expect(url).toContain('start_date=2026-03-01')
+    expect(url).toContain('end_date=2026-10-05')
+  })
+})
