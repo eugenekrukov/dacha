@@ -160,17 +160,26 @@ const WEATHER_TIPS = {
 
 // ─── Лунный календарь ───────────────────────────────────────────────────────
 const LUNAR_CYCLE_DAYS = 29.53059
-const KNOWN_NEW_MOON = new Date('2000-01-06T18:14:00Z')
+const DAY_MS = 24 * 60 * 60 * 1000
+const MSK_OFFSET_MS = 3 * 60 * 60 * 1000
+
+// Непрерывная фаза 0..1 (0/1 = новолуние, 0.5 = полнолуние) — угол между Луной и Солнцем.
+// Meeus, «Astronomical Algorithms», гл. 48, главные члены: по среднему циклу 29.53 сут
+// момент фазы уезжал до ~14 часов, и пауза в календаре попадала на соседний день.
+function getMoonPhaseFraction(date) {
+  const T = (date / DAY_MS + 2440587.5 - 2451545) / 36525
+  const sin = (deg) => Math.sin(deg * Math.PI / 180)
+  const D = 297.8501921 + 445267.1114034 * T  // средняя элонгация Луны
+  const M = 357.5291092 + 35999.0502909 * T   // средняя аномалия Солнца
+  const Mm = 134.9633964 + 477198.8675055 * T // средняя аномалия Луны
+  const elongation = D + 6.289 * sin(Mm) - 2.1 * sin(M) + 1.274 * sin(2 * D - Mm)
+    + 0.658 * sin(2 * D) + 0.214 * sin(2 * Mm) + 0.11 * sin(D)
+  return (((elongation / 360) % 1) + 1) % 1
+}
 
 // Возраст Луны в текущем цикле, 0..LUNAR_CYCLE_DAYS (0 = новолуние).
 function getMoonAge(date) {
-  const diffDays = (date - KNOWN_NEW_MOON) / (1000 * 60 * 60 * 24)
-  return ((diffDays % LUNAR_CYCLE_DAYS) + LUNAR_CYCLE_DAYS) % LUNAR_CYCLE_DAYS
-}
-
-// Непрерывная фаза 0..1 (0/1 = новолуние, 0.5 = полнолуние) — для отрисовки иконки диска.
-function getMoonPhaseFraction(date) {
-  return getMoonAge(date) / LUNAR_CYCLE_DAYS
+  return getMoonPhaseFraction(date) * LUNAR_CYCLE_DAYS
 }
 
 // Доля освещённого диска 0..1.
@@ -178,13 +187,16 @@ function getMoonIllumination(date) {
   return (1 - Math.cos(getMoonPhaseFraction(date) * 2 * Math.PI)) / 2
 }
 
-// Фазы: 0–новолуние, 1–растущая, 2–полнолуние, 3–убывающая
+// Фазы: 0–новолуние, 1–растущая, 2–полнолуние, 3–убывающая.
+// Новолуние/полнолуние — календарный день (МСК), в который попадает сам момент фазы.
+// ponytail: сутки московские для всех; на востоке страны граница может сдвинуться на день.
 function getMoonPhase(date) {
-  const phase = getMoonAge(date)
-  if (phase < 1.85)  return 0 // Новолуние
-  if (phase < 14.77) return 1 // Растущая луна
-  if (phase < 16.61) return 2 // Полнолуние
-  return 3                     // Убывающая луна
+  const dayStart = Math.floor((+date + MSK_OFFSET_MS) / DAY_MS) * DAY_MS - MSK_OFFSET_MS
+  const from = getMoonPhaseFraction(dayStart)
+  const to = getMoonPhaseFraction(dayStart + DAY_MS)
+  if (to < from) return 0
+  if (from < 0.5 && to >= 0.5) return 2
+  return from < 0.5 ? 1 : 3
 }
 
 const LUNAR_TIPS = {
