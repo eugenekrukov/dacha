@@ -435,10 +435,8 @@ async function sendSubscriptionEmail(to, offset, opts = {}) {
 }
 
 /**
- * ЗАГОТОВКА НА БУДУЩЕЕ — нигде не вызывается и не подключена к джобам.
- * ЮKassa не разрешает рекуррентные платежи самозанятым, поэтому auto_renew=true сейчас
- * не возникает в продакшене (см. billing.js). Если это изменится (смена налогового режима/
- * исполнителя) — письмо за 3 дня до автосписания уже готово, останется подключить.
+ * Письмо за 3 дня до автосписания (обещано в оферте, п. 3). Шлёт subscriptionEmailsJob
+ * пользователям с auto_renew=true и сохранённой картой. Техническое: уходит и при email_optout.
  */
 function autoRenewReminderContent(amount, periodLabel) {
   return {
@@ -454,6 +452,19 @@ function autoRenewReminderContent(amount, periodLabel) {
   }
 }
 
+// Сумма тарифа для письма: '1990.00' → '1 990'.
+function formatRub(amount) {
+  const n = Math.round(Number(amount))
+  return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')
+}
+
+const PERIOD_LABELS = { monthly: 'месяц', yearly: 'год' }
+
+async function sendAutoRenewReminder(to, amount, plan) {
+  const c = autoRenewReminderContent(formatRub(amount), PERIOD_LABELS[plan] || 'следующий период')
+  return sendMail(to, c.subject, c.text, c.html)
+}
+
 module.exports = {
   generateCode,
   lifecycleHtml,
@@ -466,5 +477,7 @@ module.exports = {
   subscriptionEmailContent,
   sendSubscriptionEmail,
   autoRenewReminderContent,
+  sendAutoRenewReminder,
+  formatRub,
   _resetTransport
 }

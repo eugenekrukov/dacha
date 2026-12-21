@@ -145,7 +145,18 @@ export default function PaywallScreen() {
       </section>
 
       <p className="text-sm font-semibold text-muted">
-        Оплата картой через ЮKassa, доступ — на оплаченный период, автосписаний нет.
+        {user?.billing_recurring ? (
+          <>
+            Оплата картой через ЮKassa. Нажимая «Оплатить», вы соглашаетесь на автопродление: по
+            окончании периода стоимость тарифа спишется с карты автоматически, за 3 дня придёт
+            письмо. Отключить автопродление можно в любой момент в профиле.{' '}
+          </>
+        ) : (
+          <>Оплата картой через ЮKassa, доступ — на оплаченный период, автосписаний нет. </>
+        )}
+        <a href="https://calendacha.ru/offer" target="_blank" rel="noreferrer" className="text-link">
+          Условия оферты
+        </a>
       </p>
 
       <div className="flex flex-col gap-3">

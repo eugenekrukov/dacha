@@ -25,6 +25,7 @@ data class SubscriptionStatus(
     val subscriptionUntil: String? = null, // ISO-дата окончания подписки (null = нет)
     val autoRenew: Boolean = false,        // включено ли автопродление
     val plan: String? = null,              // текущий тариф (monthly/yearly)
+    val billingRecurring: Boolean = false, // оплата сохраняет карту и включает автопродление
     val plantingsLimit: Int = 3,           // лимит free-тарифа (1 сад / N посадок, без ограничения по времени)
     val isLoading: Boolean = false
 ) {
@@ -61,6 +62,7 @@ class SubscriptionManager @Inject constructor(
                     subscriptionUntil = d.subscriptionUntil,
                     autoRenew         = d.autoRenew,
                     plan              = d.plan,
+                    billingRecurring  = d.billingRecurring,
                     plantingsLimit    = d.plantingsLimit,
                     isLoading         = false
                 )

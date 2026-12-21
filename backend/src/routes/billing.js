@@ -190,7 +190,7 @@ module.exports = async function (fastify, opts) {
         const savedCardId = pm && pm.saved ? pm.id : null
 
         // Автопродление включаем только если карта реально сохранена (рекуррент-режим магазина).
-        // При разовой оплате (самозанятый) карта не сохраняется → auto_renew=false, продление вручную.
+        // При разовой оплате (YOOKASSA_RECURRING=off) карта не сохраняется → auto_renew=false, продление вручную.
         const autoRenew = savedCardId != null
         await db.query(
           `UPDATE users

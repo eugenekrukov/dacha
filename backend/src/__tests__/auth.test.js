@@ -256,6 +256,30 @@ describe('GET /auth/me', () => {
     expect(res.body.plantings_limit).toBe(3)
     await app.close()
   })
+
+  it('billing_recurring = true только при ключах ЮKassa и YOOKASSA_RECURRING=on', async () => {
+    const saved = { ...process.env }
+    const app = await buildApp(makeMockDb({
+      query: async () => ({ rows: [{ id: 1, email: 'me@test.com', name: 'Me' }] }),
+    }))
+    const token = makeToken(app)
+    const me = () => supertest(app.server).get('/auth/me').set('Authorization', `Bearer ${token}`)
+    try {
+      process.env.YOOKASSA_SHOP_ID = 'shop'
+      process.env.YOOKASSA_SECRET_KEY = 'key'
+      process.env.YOOKASSA_RECURRING = 'off'
+      expect((await me()).body.billing_recurring).toBe(false)
+
+      process.env.YOOKASSA_RECURRING = 'on'
+      expect((await me()).body.billing_recurring).toBe(true)
+
+      delete process.env.YOOKASSA_SECRET_KEY
+      expect((await me()).body.billing_recurring).toBe(false)
+    } finally {
+      process.env = saved
+      await app.close()
+    }
+  })
 })
 
 describe('POST /auth/verify-email', () => {

@@ -45,32 +45,38 @@ function authHeader() {
 //   'off' — receipt НЕ передаём, платёж проходит без фискализации.
 //       ⚠️ тогда ЮKassa не получит email покупателя из платежа (берём его из таблицы users).
 //
-// ⚠️ ВАЖНО для САМОЗАНЯТОГО (с 29.12.2025): сервис ЮKassa «Чеки для самозанятых» (авто-регистрация
-// дохода в ФНС и формирование чека НПД через «Мой налог») ПРЕКРАЩЁН и не возобновляется. Теперь
-// самозанятый сам регистрирует доход и отправляет чек НПД покупателю в приложении «Мой налог»;
-// приём денег через ЮKassa — без изменений. Поэтому для НПД-магазина ставим YOOKASSA_RECEIPT_MODE=off
-// (иначе при отсутствии онлайн-кассы платежи будут падать). Самозанятые освобождены от ККТ (54-ФЗ);
-// их чек — НПД по 422-ФЗ.
+// История: до декабря 2026 исполнитель был самозанятым (НПД) — чек НПД регистрировался в «Мой налог»
+// (nalogJob), а здесь стоял off. С 04.12.2026 исполнитель — ИП на УСН «Доходы»: продажа подписки
+// требует кассового чека 54-ФЗ → подключаем «Чеки от ЮKassa» (или другую онлайн-кассу) и ставим on.
+// Включать on ТОЛЬКО после подключения кассы в кабинете ЮKassa, иначе платежи будут отклоняться.
 function receiptEnabled() {
   return (process.env.YOOKASSA_RECEIPT_MODE || 'on') !== 'off'
 }
 
 // Рекуррент (сохранение карты для автосписаний) требует включения «Автоплатежей» у магазина ЮKassa.
-// Для самозанятых обычно НЕдоступно (ЮKassa: "This store can't make recurring payments"). По умолчанию
+// Для самозанятых НЕдоступно (ЮKassa: "This store can't make recurring payments"), для ИП — по заявке. По умолчанию
 // off → разовая оплата, продление вручную. Включить, только если менеджер ЮMoney активировал автоплатежи.
 function recurringEnabled() {
   return process.env.YOOKASSA_RECURRING === 'on'
+}
+
+// Система налогообложения продавца для чека (тег 1055): 1 — ОСН, 2 — УСН «Доходы»,
+// 3 — УСН «Доходы минус расходы», 5 — ЕСХН, 6 — патент. Переопределяется env YOOKASSA_TAX_SYSTEM_CODE.
+function taxSystemCode() {
+  const n = parseInt(process.env.YOOKASSA_TAX_SYSTEM_CODE || '2', 10)
+  return Number.isInteger(n) && n >= 1 && n <= 6 ? n : 2
 }
 
 function buildReceipt(email, planCfg) {
   if (!receiptEnabled()) return null
   return {
     customer: { email },
+    tax_system_code: taxSystemCode(),
     items: [{
       description: planCfg.description.slice(0, 128),
       quantity: '1.00',
       amount: { value: planCfg.amount, currency: 'RUB' },
-      vat_code: 1,            // 1 = НДС не облагается (самозанятый / НПД — без НДС)
+      vat_code: 1,            // 1 = НДС не облагается (УСН, доход ниже порога НДС)
       payment_subject: 'service',
       payment_mode: 'full_payment'
     }]
@@ -179,6 +185,6 @@ async function getRefund(refundId) {
 }
 
 module.exports = {
-  PLANS, isEnabled, getPlan, buildReceipt,
+  PLANS, isEnabled, getPlan, buildReceipt, recurringEnabled,
   createPayment, chargeRecurring, getPayment, getRefund
 }

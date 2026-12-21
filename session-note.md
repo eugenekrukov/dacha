@@ -1,6 +1,22 @@
 # Протокол рабочей сессии разработчика
 
-**Дата последней сессии**: 2026-12-01
+**Дата последней сессии**: 2026-12-21
+
+## Сессия 2026-12-21 — переход с НПД на ИП, подготовка автопродления
+
+- **Исполнитель — ИП на УСН «Доходы»** (ОГРНИП 326547600239491, с 04.12.2026; НПД снят). Договор с ЮKassa
+  переподписан на ИП.
+- **Лендинг:** оферта (`offer.html` + копия в `index.html`) — ИП с ОГРНИП, чек 54-ФЗ, «НДС не облагается (УСН)»,
+  новый п. 3 об автопродлении (только при согласии, письмо за 3 дня, отключение в «Профиле», доступ до конца
+  периода). Реквизиты/JSON-LD/pay-note, политика (токен карты для автосписаний), `account-deletion.html`.
+- **Бэкенд:** `buildReceipt` → `tax_system_code` (env `YOOKASSA_TAX_SYSTEM_CODE`, по умолч. 2);
+  `/auth/me` → `billing_recurring` (= ключи ЮKassa && `YOOKASSA_RECURRING=on`); `subscriptionEmailsJob` →
+  `runAutoRenewReminders` (за 3 дня, техническое письмо, без учёта `email_optout`). `.env.example` обновлён.
+  Тесты: 712/712 (`npx vitest run --pool=forks`; в threads-пуле bcrypt падает «did not self-register»).
+- **Клиенты:** веб и Android paywall показывают согласие на автопродление по `billing_recurring`, иначе
+  прежний текст. Android **не собирался** (нет SDK в облачной сессии) — проверить `compileDebugKotlin`.
+- **Не включено на проде.** Порядок — `docs/DEPLOY.md` → «Переход на ИП»: касса и автоплатежи в ЮKassa →
+  `YOOKASSA_RECEIPT_MODE=on` + пустой `NALOG_INN` + деплой лендинга → релиз Android → `YOOKASSA_RECURRING=on`.
 
 ## Сессия 2026-12-01 — lastmod в sitemap, переобход Яндекса
 

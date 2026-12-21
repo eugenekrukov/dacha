@@ -18,6 +18,7 @@ export interface UserProfile {
   auto_renew?: boolean
   plan?: string | null
   has_saved_card?: boolean
+  billing_recurring?: boolean // у магазина включено автопродление (YOOKASSA_RECURRING=on)
   promo_active?: boolean
   promo_lifetime?: boolean
   promo_until?: string | null

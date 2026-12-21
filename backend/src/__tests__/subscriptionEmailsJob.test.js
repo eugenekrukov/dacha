@@ -1,14 +1,17 @@
 'use strict'
 
-const { runSubscriptionEmails, SUBSCRIPTION_EMAIL_OFFSETS } = require('../jobs/subscriptionEmailsJob')
+const { runSubscriptionEmails, runAutoRenewReminders, SUBSCRIPTION_EMAIL_OFFSETS, AUTO_RENEW_REMINDER_OFFSET } = require('../jobs/subscriptionEmailsJob')
 const { subscriptionEmailContent } = require('../services/emailService')
 
 // Мок-БД: отдаёт кандидатов, эмулирует проверку дублей, копит INSERT в subscription_emails.
-function makeMockDb(candidates, { alreadySent = [] } = {}) {
+function makeMockDb(candidates, { alreadySent = [], autoRenew = [] } = {}) {
   const inserted = []
   return {
     inserted,
     async query(sql, params) {
+      if (sql.includes('FROM users u') && sql.includes('auto_renew = true')) {
+        return { rows: autoRenew }
+      }
       if (sql.includes('FROM users u') && sql.includes('subscription_until')) {
         return { rows: candidates }
       }
@@ -32,6 +35,10 @@ function makeMailer({ result = true } = {}) {
     calls,
     async sendSubscriptionEmail(to, offset) {
       calls.push({ to, offset })
+      return result
+    },
+    async sendAutoRenewReminder(to, amount, plan) {
+      calls.push({ to, amount, plan, reminder: true })
       return result
     }
   }
@@ -116,5 +123,55 @@ describe('subscriptionEmailContent (контент по смещению)', () =
     expect(subscriptionEmailContent(0).text).toContain('Продлите подписку')
     expect(subscriptionEmailContent(3).text).toContain('Продлите подписку')
     expect(subscriptionEmailContent(30).text).toContain('Продлите подписку')
+  })
+})
+
+describe('runAutoRenewReminders (письмо за 3 дня до автосписания)', () => {
+  it('шлёт напоминание с суммой тарифа и фиксирует его со смещением -3', async () => {
+    const db = makeMockDb([], {
+      autoRenew: [
+        { id: 11, email: 'y@a.ru', plan: 'yearly', subscription_until: UNTIL },
+        { id: 12, email: 'm@a.ru', plan: 'monthly', subscription_until: UNTIL }
+      ]
+    })
+    const mailer = makeMailer()
+
+    await runAutoRenewReminders(db, mailer)
+
+    expect(mailer.calls).toEqual([
+      { to: 'y@a.ru', amount: '1990.00', plan: 'yearly', reminder: true },
+      { to: 'm@a.ru', amount: '299.00', plan: 'monthly', reminder: true }
+    ])
+    expect(db.inserted).toEqual([[11, UNTIL, AUTO_RENEW_REMINDER_OFFSET], [12, UNTIL, AUTO_RENEW_REMINDER_OFFSET]])
+    expect(AUTO_RENEW_REMINDER_OFFSET).toBe(-3)
+  })
+
+  it('не шлёт повторно для того же цикла и не фиксирует неудачную отправку', async () => {
+    const db = makeMockDb([], {
+      autoRenew: [
+        { id: 21, email: 'a@a.ru', plan: 'monthly', subscription_until: UNTIL },
+        { id: 22, email: 'b@a.ru', plan: 'monthly', subscription_until: UNTIL }
+      ],
+      alreadySent: [[21, UNTIL, -3]]
+    })
+    const mailer = makeMailer({ result: false })
+
+    await runAutoRenewReminders(db, mailer)
+
+    expect(mailer.calls.map((c) => c.to)).toEqual(['b@a.ru'])
+    expect(db.inserted).toEqual([])
+  })
+
+  it('вызывается из общего джоба, не мешая обычным письмам', async () => {
+    const db = makeMockDb(
+      [{ id: 1, email: 'a@b.c', subscription_until: UNTIL, offset_days: 0 }],
+      { autoRenew: [{ id: 2, email: 'r@b.c', plan: 'monthly', subscription_until: UNTIL }] }
+    )
+    const mailer = makeMailer()
+
+    await runSubscriptionEmails(db, mailer)
+
+    expect(mailer.calls.filter((c) => c.reminder).map((c) => c.to)).toEqual(['r@b.c'])
+    expect(mailer.calls.filter((c) => !c.reminder).map((c) => c.offset)).toEqual([0])
   })
 })

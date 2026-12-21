@@ -42,6 +42,9 @@ data class UserProfile(
     @Json(name = "auto_renew") val autoRenew: Boolean = false,
     @Json(name = "plan") val plan: String? = null,
     @Json(name = "has_saved_card") val hasSavedCard: Boolean = false,
+    // У магазина включено автопродление (YOOKASSA_RECURRING=on): paywall показывает согласие
+    // на автосписания вместо «продление повторной оплатой». Только /auth/me.
+    @Json(name = "billing_recurring") val billingRecurring: Boolean = false,
     // Ожидающий подтверждения новый email (verify-first смена email; только /auth/me).
     @Json(name = "pending_email") val pendingEmail: String? = null
 )

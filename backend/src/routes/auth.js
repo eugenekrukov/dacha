@@ -3,6 +3,7 @@
 const bcrypt = require('bcrypt')
 const { isSubscribed, hasPromo, isLifetimePromo, isAdSupportedStore, FREE_PLANTING_LIMIT } = require('../utils/access')
 const { generateCode, sendVerificationCode, sendPasswordResetCode } = require('../services/emailService')
+const yk = require('../services/yookassaService')
 
 const CODE_TTL_MS = 15 * 60 * 1000  // коды подтверждения/сброса живут 15 минут
 const MAX_CODE_ATTEMPTS = 5         // после стольких неверных вводов код больше не принимается
@@ -235,6 +236,9 @@ module.exports = async function (fastify) {
       subscription_until: isSubscribed(user.subscription_until) ? user.subscription_until : null,
       auto_renew: !!user.auto_renew,
       has_saved_card: !!payment_method_id,
+      // Включено ли у магазина автопродление (YOOKASSA_RECURRING=on): клиенты по нему решают,
+      // показывать ли под кнопкой оплаты согласие на автосписания или «продление повторной оплатой».
+      billing_recurring: yk.isEnabled() && yk.recurringEnabled(),
       promo_active: hasPromo(user.promo_until),
       promo_lifetime: isLifetimePromo(user.promo_until),
       promo_until: hasPromo(user.promo_until) ? user.promo_until : null,
