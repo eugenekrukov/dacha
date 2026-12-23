@@ -2,8 +2,8 @@
 tags: [dacha, backend]
 ---
 
-> обновлено: 2026-11-08
-> проверено: 2026-11-08
+> обновлено: 2026-12-23
+> проверено: 2026-12-23
 
 
 # Backend
@@ -21,7 +21,14 @@ backend/src/
 │                             harvests, reminders, push-tokens, analytics, geocode, unsubscribe
 ├── services/
 │   ├── weatherService.js  — Open-Meteo
+│   ├── seasonService.js   — фактические границы сезона участка (архив Open-Meteo)
 │   ├── pushService.js     — RuStore Push API
+│   ├── fcmService.js      — FCM (gplay)
+│   ├── aiDiagnosisService.js — ИИ-диагноз по фото (Qwen-VL)
+│   ├── nalogService.js    — чеки НПД
+│   ├── blogFeed.js / vkContent.js — статьи блога из md-батчей
+│   ├── vkService.js / vkIdAuth.js — ВК
+│   ├── imageService.js
 │   ├── emailService.js    — Brevo HTTP API (SMTP режется Hetzner)
 │   ├── yookassaService.js — ЮKassa
 │   └── telegramService.js — Bot API (@calendacha_bot → канал @calendacha)
@@ -29,18 +36,22 @@ backend/src/
 │   ├── weatherJob.js          — cron каждые 3 ч
 │   ├── careRemindersJob.js    — cron ежедневно 09:00
 │   ├── renewalJob.js          — cron 10:00
-│   ├── nalogJob.js            — авторегистрация чеков НПД
+│   ├── trialEmailsJob.js      — письма жизненного цикла, 09:00 (расписание — [[06 Монетизация]])
+│   ├── subscriptionEmailsJob.js — письма по подписке, 09:30
+│   ├── photoSweepJob.js       — чистка фото, вс 04:00
+│   ├── telegramWeeklyPromoJob.js — промо-пост в канал, пн 10:00
+│   ├── nalogJob.js            — авторегистрация чеков НПД, каждые 5 мин
 │   ├── vkQueueJob.js          — автопостер ВК
 │   └── telegramQueueJob.js    — автопостер Telegram (та же очередь, статус независим)
 ├── utils/
 │   ├── todayLogic.js      — buildTasks / formatTasks (чистые функции)
-│   ├── access.js          — hasAccess / requireAccess (биллинг-гейт)
+│   ├── access.js          — hasAccess / freeTierState / isPlantingLocked (биллинг-гейт)
 │   └── regionCoords.js
 └── db/migrations/         — SQL миграции 001–095
 ```
 
 ## Тесты
-**vitest**, не jest. Запуск: `npm test`. 699/699 на 2026-10-03 (код-ревью безопасности), число растёт
+**vitest**, не jest. Запуск: `npm test`. 707/707 на 2026-12-20, число растёт
 с каждым контентным/фикс-батчем — текущее см. `TESTING.md`/`npm test` в репо, не фиксировать здесь.
 
 ## Полив — один расчёт на три точки (2026-08-03)
@@ -57,6 +68,11 @@ backend/src/
 среза. Детали — `session-note.md` (2026-08-03).
 
 ## Недавно добавлено
+- **2026-12-20 — границы сезона**: `seasonService` просил архив Open-Meteo по 31 декабря и на дату из
+  будущего получал 400 — фактические границы не считались, работала норма по зоне. Теперь `end_date` —
+  сегодня. Проверено на проде 23.12: ошибок после выкатки нет, границы заполнены у всех 230 участков.
+- **2026-12-20 — лунный календарь**: фаза считается по элонгации Луны (Meeus, гл. 48), «Не сажать» — один
+  день, московские сутки с моментом фазы. Раньше пауза отставала на 1–2 дня. Клиенты не менялись.
 - **2026-10-03 — код-ревью безопасности (ветка `fix/security-review`, см. `session-note.md`):**
   критично закрыты (1) обход гейта через подделанный вебхук ЮKassa — раньше решало тело запроса
   (`event==='payment.succeeded'`), теперь только статус перезапрошенного у ЮKassa объекта; (2)
@@ -70,7 +86,7 @@ backend/src/
 - **2026-09-23 — «На этой неделе»**: `GET /season-works`, контент `src/data/seasonalWorks.js` (80 работ,
   окна от фактического сезона участка, `zones`, crop-списки), тест покрытия недель по зонам.
 - **2026-09-24** — миграция 093: рассада (`transplant_days = 30`) у кабачка, тыквы, патиссона.
-- `GET /moon-calendar?year=&month=` (2026-07-01) — фазы Луны на месяц + сводка на сегодня; переиспользует существующую классификацию ново-/полнолуния из `data/tips.js` `getMoonPhase` (без новой crop-специфичной таблицы «благоприятных дней» — единого источника для всех культур нет).
+- `GET /moon-calendar?year=&month=` (2026-07-01) — фазы Луны на месяц + сводка на сегодня; классификация ново-/полнолуния — `getMoonPhase` в `data/tips.js`, расчёт уточнён 2026-12-20 (без новой crop-специфичной таблицы «благоприятных дней» — единого источника для всех культур нет).
 - `garden_beds` (грядки + севооборот, миграции 052/053) — таблица создавалась суперюзером, GRANT для `dacha_user` пришлось докатывать отдельной миграцией 055 (урок: явный GRANT нужен всегда, если DDL идёт не от `dacha_user`).
 
 ## Деплой
