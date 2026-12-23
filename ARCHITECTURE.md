@@ -107,10 +107,10 @@ GET /analytics/summary
 Дедупликация: `care_alert_log` — не более 1 пуша на посадку/тип/день.
 
 ### Деплой
-VPS — read-only зеркало `origin/main`, деплой через reset (не `git pull`). SSH только из PowerShell.
+VPS — read-only зеркало `origin/main`, деплой через `merge --ff-only` (не `git pull` и не `reset --hard`). SSH только из PowerShell.
 ```bash
 # Бэкенд: /var/www/dacha-api
-cd /var/www/dacha-api && git fetch origin && git reset --hard origin/main
+cd /var/www/dacha-api && git fetch origin && git merge --ff-only origin/main
 cd backend && npm install                       # если менялись зависимости
 pm2 restart dacha-api
 
