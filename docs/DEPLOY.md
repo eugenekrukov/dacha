@@ -534,11 +534,15 @@ TELEGRAM_POST_LINK=https://calendacha.ru   # опц., фолбэк «читат�
 
 ## Переезд на магазин ИП (УСН), Shop ID 1555942
 
+✅ Выполнено 2026-12-27, кроме проверки возврата: комиссия за платёж при нём не возвращается, поэтому проверить
+на первом настоящем возврате (Про отозван, чек возврата создан).
+
 Старый магазин самозанятого — 1376599. Всё меняется одним заходом, иначе оплата или чеки сломаются:
 
 1. Кабинет ЮKassa, магазин 1555942: подключить «Чеки от ЮKassa» (УСН); HTTP-уведомления на
    `https://calendacha.ru/billing/webhook` — `payment.succeeded`, `payment.canceled`, `refund.succeeded`.
-2. Влить ветку в `main`, обновить VPS (оферта с реквизитами ИП).
+2. Влить ветку в `main`, обновить VPS, скопировать `landing/{index,offer,account-deletion}.html`
+   в `/var/www/dacha-landing/` (сайт отдаётся оттуда, git-merge его не обновляет).
 3. На VPS в `backend/.env`: `YOOKASSA_SHOP_ID=1555942`, новый `YOOKASSA_SECRET_KEY`,
    `YOOKASSA_RECEIPT_MODE=on`, закомментировать `NALOG_INN` (выключает `nalogJob`); `pm2 restart dacha-api`.
 4. Реальный платёж → Про включился, кассовый чек пришёл на почту, `npd_status` пуст. Возврат → Про отозван.
