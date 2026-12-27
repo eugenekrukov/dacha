@@ -11,7 +11,7 @@ const fetch = require('node-fetch')
 // Схема рекуррента: (1) первый платёж с save_payment_method=true → в объекте payment приходит
 // payment_method.id; (2) автосписания — POST /v3/payments с payment_method_id, без confirmation;
 // (3) подтверждение — вебхук payment.succeeded; (4) фискализация (54-ФЗ) — объект receipt,
-// нужен ТОЛЬКО при подключённой онлайн-кассе (см. ниже; для самозанятого receipt отключаем).
+// нужен при подключённых у магазина кассовых чеках (см. YOOKASSA_RECEIPT_MODE ниже).
 
 const API_BASE = () => process.env.YOOKASSA_API || 'https://api.yookassa.ru/v3'
 const RETURN_URL = () => process.env.YOOKASSA_RETURN_URL || 'https://dacha.studio1008.com/billing/return'
@@ -39,24 +39,17 @@ function authHeader() {
 }
 
 // Чек. Режим — env YOOKASSA_RECEIPT_MODE (по умолчанию 'on'):
-//   'on'  — передаём объект receipt с email покупателя и позицией услуги. ЮKassa фискализирует его,
-//       ТОЛЬКО если у магазина подключена фискализация (онлайн-касса, 54-ФЗ). Без фискализации
-//       ЮKassa отклоняет запрос с receipt → платёж не создаётся. vat_code=1 = «НДС не облагается».
-//   'off' — receipt НЕ передаём, платёж проходит без фискализации.
-//       ⚠️ тогда ЮKassa не получит email покупателя из платежа (берём его из таблицы users).
-//
-// ⚠️ ВАЖНО для САМОЗАНЯТОГО (с 29.12.2025): сервис ЮKassa «Чеки для самозанятых» (авто-регистрация
-// дохода в ФНС и формирование чека НПД через «Мой налог») ПРЕКРАЩЁН и не возобновляется. Теперь
-// самозанятый сам регистрирует доход и отправляет чек НПД покупателю в приложении «Мой налог»;
-// приём денег через ЮKassa — без изменений. Поэтому для НПД-магазина ставим YOOKASSA_RECEIPT_MODE=off
-// (иначе при отсутствии онлайн-кассы платежи будут падать). Самозанятые освобождены от ККТ (54-ФЗ);
-// их чек — НПД по 422-ФЗ.
+//   'on'  — передаём receipt: ЮKassa пробивает кассовый чек (54-ФЗ) и шлёт его на email покупателя.
+//       Требует подключённых «Чеков от ЮKassa» (или своей онлайн-кассы) в кабинете магазина.
+//       Режим для ИП на УСН. Чек на полный возврат через API ЮKassa создаёт сама.
+//   'off' — receipt не передаём. Для самозанятого (НПД): чек регистрирует nalogJob через «Мой налог».
+// ⚠️ Режимы взаимоисключающие: при 'on' убрать NALOG_INN из .env, иначе доход уйдёт в ФНС ещё и как НПД.
 function receiptEnabled() {
   return (process.env.YOOKASSA_RECEIPT_MODE || 'on') !== 'off'
 }
 
 // Рекуррент (сохранение карты для автосписаний) требует включения «Автоплатежей» у магазина ЮKassa.
-// Для самозанятых обычно НЕдоступно (ЮKassa: "This store can't make recurring payments"). По умолчанию
+// Для самозанятых недоступно (ЮKassa: "This store can't make recurring payments"), ИП может запросить. По умолчанию
 // off → разовая оплата, продление вручную. Включить, только если менеджер ЮMoney активировал автоплатежи.
 function recurringEnabled() {
   return process.env.YOOKASSA_RECURRING === 'on'
@@ -70,10 +63,11 @@ function buildReceipt(email, planCfg) {
       description: planCfg.description.slice(0, 128),
       quantity: '1.00',
       amount: { value: planCfg.amount, currency: 'RUB' },
-      vat_code: 1,            // 1 = НДС не облагается (самозанятый / НПД — без НДС)
+      vat_code: 1,            // 1 = без НДС (НПД или УСН с освобождением от НДС)
       payment_subject: 'service',
       payment_mode: 'full_payment'
-    }]
+    }],
+    internet: 'true'          // признак расчёта в интернете; строка — как в документации ЮKassa
   }
 }
 

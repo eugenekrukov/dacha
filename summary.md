@@ -176,6 +176,8 @@ Samsung снят с публикации. Оплата — **ЮKassa напря�
 для самозанятых» прекращён 29.12.2025). Поток: webhook → `payments.npd_status` → cron `nalogJob` →
 `addIncome` через RU-релей (`nalog-relay.php` на reg.ru, `NALOG_RELAY_URL`) → письмо с чеком. Детали —
 `docs/DEPLOY.md` («Мой налог») и `session-note.md` (2026-06-19). ⚠️ `YOOKASSA_RECEIPT_MODE=off`.
+🔄 **Переезд на ИП (УСН), Shop ID 1555942** — код и оферта готовы в `feature/yookassa-ip-usn`, прод ещё на старом
+магазине. Кассовые чеки 54-ФЗ вместо «Мой налог». Порядок — `docs/DEPLOY.md` («Переезд на магазин ИП»).
 ✅ **E2E подтверждён реальным платежом 19.06.2026** (payment 7 → `registered`). По пути исправлены 2 бага:
 релей терял токен ФНС (Apache режет `Authorization` → шлём токен в `X-Relay-Auth`) и `scp` затирал секрет
 релея (теперь секрет в файле `.relay-secret`, не в гите). Секрет `NALOG_RELAY_SECRET` ротирован. Детали — session-note (2).
