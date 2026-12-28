@@ -22,11 +22,12 @@ const city = slug => DATA.cities.find(c => c.slug === slug)
 // ?v=<хэш содержимого>: иначе браузер держит старый расчёт из кэша после выкладки.
 function asset(name) {
   const hash = crypto.createHash('md5').update(fs.readFileSync(path.join(ASSETS, name))).digest('hex').slice(0, 8)
-  return `<script src="/spravochnik/assets/${name}?v=${hash}" defer></script>`
+  const url = `/spravochnik/assets/${name}?v=${hash}`
+  return name.endsWith('.css') ? `<link rel="stylesheet" href="${url}">` : `<script src="${url}" defer></script>`
 }
 
 function widget(cropSlug, full) {
-  return `<div class="calc" data-seed-calc="${esc(cropSlug)}"${full ? ' data-full' : ''}>` +
+  return asset('seed-calc.css') + `<div class="calc" data-seed-calc="${esc(cropSlug)}"${full ? ' data-full' : ''}>` +
     `<noscript><p>Для расчёта нужен JavaScript. ${full ? 'Готовые даты есть в таблицах ниже.' : `<a href="${CALC_PATH}">Таблицы сроков по городам</a>`}</p></noscript></div>` +
     asset('seed-calc-data.js') + asset('seed-calc.js')
 }

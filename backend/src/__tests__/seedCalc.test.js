@@ -94,6 +94,10 @@ describe('калькулятор посева: страницы', () => {
 
   it('виджет статьи: своя культура, неизвестная — ошибка генерации', () => {
     expect(renderCalcWidget('perec')).toContain('data-seed-calc="perec"')
+    // без версии вернувшийся посетитель получает старые стили и скрипт из кэша
+    for (const f of ['seed-calc.css', 'seed-calc.js', 'seed-calc-data.js']) {
+      expect(renderCalcWidget('perec')).toMatch(new RegExp(`${f.replace('.', '\\.')}\\?v=[0-9a-f]{8}"`))
+    }
     expect(() => renderCalcWidget('net-takoy')).toThrow()
   })
 })
