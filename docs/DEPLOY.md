@@ -151,7 +151,7 @@ ssh hetzner 'cp /var/www/dacha-api/landing/index.html /var/www/dacha-landing/ind
 
 После правки `landing/_includes/header.html` или `footer.html`:
 ```powershell
-ssh hetzner 'cp -r /var/www/dacha-api/landing/_includes /var/www/dacha-landing/_includes'
+ssh hetzner 'cp -r /var/www/dacha-api/landing/_includes/. /var/www/dacha-landing/_includes/'
 ```
 Перегенерировать существующие страницы **не нужно** — SSI резолвится при каждом запросе.
 

@@ -13,6 +13,8 @@
       <a class="store" href="/spravochnik/kogda-seyat-rassadu/">Когда сеять рассаду</a>
       <a class="store" href="/spravochnik/">Справочник</a>
       <a class="store" href="/blog/">Блог</a>
+      <a class="store" href="/#pricing">Подписка</a>
+      <a class="store" href="/#contacts">Контакты</a>
       <a class="store" href="/offer">Оферта</a>
       <a class="store" href="/privacy">Политика конфиденциальности</a>
       <a class="store" href="/account-deletion">Удаление аккаунта</a>
@@ -27,7 +29,9 @@
   var path = location.pathname;
   document.querySelectorAll('.nav-links a').forEach(function(a){
     var href = a.getAttribute('href');
-    if (href === '/spravochnik/' && path.indexOf('/spravochnik/') === 0) a.classList.add('active');
+    var calc = '/spravochnik/kogda-seyat-rassadu/';
+    if (href === calc && path === calc) a.classList.add('active');
+    if (href === '/spravochnik/' && path !== calc && path.indexOf('/spravochnik/') === 0) a.classList.add('active');
     if (href === '/blog/' && path.indexOf('/blog/') === 0) a.classList.add('active');
   });
 })();

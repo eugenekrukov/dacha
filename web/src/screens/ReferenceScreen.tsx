@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Search, X } from 'lucide-react'
+import { Calculator, ChevronRight, Search, X } from 'lucide-react'
 import { api, ApiError } from '../api/client'
 import ErrorCard from '../components/ErrorCard'
 import CropList from '../components/CropList'
@@ -127,6 +127,18 @@ export default function ReferenceScreen() {
           Определить болезнь или вредителя по фото можно в карточке своей посадки — на вкладке
           «Болезни» или «Вредители».
         </p>
+      )}
+
+      {/* Калькулятор — статичная страница сайта вне /app/, поэтому <a>, а не <Link>. */}
+      {tab === 'all' && !q && (
+        <a href="/spravochnik/kogda-seyat-rassadu/" className="dacha-card-link flex items-center gap-3 p-4">
+          <Calculator className="h-6 w-6 shrink-0 text-primary" aria-hidden />
+          <span className="flex-1">
+            <span className="block font-black">Когда сеять рассаду</span>
+            <span className="block text-sm text-muted">Даты посева и высадки для вашего города</span>
+          </span>
+          <ChevronRight className="h-5 w-5 shrink-0 text-muted" aria-hidden />
+        </a>
       )}
 
       {error && <ErrorCard message={error} />}
