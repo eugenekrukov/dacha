@@ -23,6 +23,7 @@ const {
   esc, writePage, pruneStalePages, mskDate, countHtmlFiles, articleJsonLd, breadcrumbJsonLd, renderShell,
   mergeSitemapUrls
 } = require('./lib/seoPage')
+const { renderCalcPage, CALC_PATH } = require('./lib/seedCalcPage')
 
 const SITE = 'https://calendacha.ru'
 const OUT_DIR = path.join(__dirname, '..', '..', 'landing', 'spravochnik')
@@ -97,7 +98,8 @@ function renderHub(crops, entries, posts) {
   const preview = (list, n) => list.slice(0, n)
 
   let html = `<h1>Справочник «Календаря дачника»</h1>
-<p>Всё, что приложение знает о культурах и проблемах растений — в открытом доступе.</p>`
+<p>Всё, что приложение знает о культурах и проблемах растений — в открытом доступе.</p>
+<a class="cta" href="${CALC_PATH}">🌱 Когда сеять рассаду: расчёт для вашего города →</a>`
 
   html += '<section class="hub-section"><h2>Культуры</h2>'
   html += hubGroup('Однолетние', preview(crops.filter(c => !c.is_perennial), HUB_PREVIEW).map(cropCard).join(''))
@@ -297,6 +299,7 @@ function writeSitemap(crops, entries) {
     { loc: `${SITE}/spravochnik/`, priority: '0.6', freq: 'monthly' },
     { loc: `${SITE}/spravochnik/kultury/`, priority: '0.5', freq: 'monthly' },
     { loc: `${SITE}/spravochnik/problemy/`, priority: '0.5', freq: 'monthly' },
+    { loc: `${SITE}${CALC_PATH}`, priority: '0.8', freq: 'monthly' },
     ...crops.map(c => ({ loc: `${SITE}/spravochnik/kultury/${c.slug}/`, priority: '0.4', freq: 'yearly' })),
     ...entries.map(e => ({ loc: `${SITE}/spravochnik/problemy/${e.slug}/`, priority: '0.4', freq: 'yearly' }))
   ]
@@ -467,18 +470,22 @@ async function main() {
     }))
   }
 
+  const calcDir = path.join(OUT_DIR, path.basename(CALC_PATH))
+  fs.mkdirSync(calcDir, { recursive: true })
+  writePage(path.join(calcDir, 'index.html'), renderCalcPage())
+
   // удалённые культуры/проблемы (assets/ и прочее в OUT_DIR не трогаем)
   pruneStalePages(path.join(OUT_DIR, 'kultury'))
   pruneStalePages(path.join(OUT_DIR, 'problemy'))
 
   writeSitemap(crops, entries)
 
-  const expectedFiles = 3 + crops.length + entries.length
+  const expectedFiles = 4 + crops.length + entries.length
   const actualFiles = countHtmlFiles(OUT_DIR)
   if (actualFiles !== expectedFiles) {
     throw new Error(`Ожидалось ${expectedFiles} HTML-файлов, создано ${actualFiles} — проверьте лог выше.`)
   }
-  console.log(`Готово: ${actualFiles} страниц в ${OUT_DIR}, sitemap.xml обновлён (${3 + crops.length + entries.length} URL).`)
+  console.log(`Готово: ${actualFiles} страниц в ${OUT_DIR}, sitemap.xml обновлён (${expectedFiles} URL).`)
 }
 
 main().catch(e => {

@@ -30,6 +30,7 @@ const { translitToSlug } = require('../src/utils/translit')
 const {
   esc, writePage, pruneStalePages, renderShell, articleJsonLd, breadcrumbJsonLd, faqJsonLd, mergeSitemapUrls
 } = require('./lib/seoPage')
+const { renderCalcWidget } = require('./lib/seedCalcPage')
 
 const SITE = 'https://calendacha.ru'
 const OUT_DIR = path.join(__dirname, '..', '..', 'landing', 'blog')
@@ -173,6 +174,14 @@ function mdBodyToSections(text) {
   return sections
 }
 
+// Статьи, где вместо «средней полосы» читателю нужна дата для его города: слаг → культура.
+// Не маркером в тексте .md: те же файлы читает приложение (blogFeed), маркер попал бы в статью.
+const CALC_POSTS = {
+  'kogda-seyat-perec-na-rassadu-sroki-dlya-teplicy-i-grunta': 'perec',
+  'petuniya-iz-semyan-kogda-seyat-i-kak-vyrastit-rassadu': 'petuniya',
+  'lunnyy-kalendar-posevnoy-na-2027-god-blagopriyatnye-dni': 'tomat'
+}
+
 function buildTitle(title) {
   const withBrand = `${title} | Календарь дачника`
   return withBrand.length <= TITLE_LIMIT ? withBrand : title
@@ -189,12 +198,15 @@ function renderPostBody(post) {
   if (post.image) html += `<img class="photo" src="${esc(post.image)}" alt="${esc(post.title)}" loading="lazy">`
   html += '<article class="article-body">'
   let leadDone = false
+  let calcDone = false
   for (const s of mdBodyToSections(post.body)) {
     const body = s.paragraphs.map(p => {
       const cls = leadDone ? '' : ' class="lead"'
       leadDone = true
       return `<p${cls}>${linkAppMention(inlineMd(p)).replace(/\n/g, '<br>')}</p>`
     }).join('')
+    // Калькулятор — сразу после лида, перед первым подзаголовком.
+    if (s.heading && post.calcCrop && !calcDone) { html += renderCalcWidget(post.calcCrop); calcDone = true }
     html += s.heading ? `<h2>${inlineMd(s.heading)}</h2>${body}` : body
   }
   html += '</article>'
@@ -322,7 +334,7 @@ function main() {
       canonical,
       breadcrumbs: `<a href="/">Главная</a> / <a href="/blog/">Блог</a> / ${esc(pageTitle)}`,
       bodyHtml: renderPostBody({
-        ...post, title: pageTitle, dateLabel,
+        ...post, title: pageTitle, dateLabel, calcCrop: CALC_POSTS[slug],
         relatedHtml: renderRelated(pickRelated(slug, pageTitle, manifest), pickCrop(pageTitle, crops))
       }),
       activeNav: 'blog',

@@ -214,6 +214,11 @@ ssh hetzner 'cd /var/www/dacha-api/backend && node scripts/backfill-crop-slugs.j
 ssh hetzner 'rm -rf /var/www/dacha-landing/spravochnik && cp -r /var/www/dacha-api/landing/spravochnik /var/www/dacha-landing/spravochnik && cp /var/www/dacha-api/landing/sitemap.xml /var/www/dacha-landing/sitemap.xml'
 ```
 
+**Калькулятор посева `/spravochnik/kogda-seyat-rassadu/`** собирает тот же `generate-spravochnik.js`
+(`scripts/lib/seedCalcPage.js`), расчёт — `landing/spravochnik/assets/seed-calc.js`, виджет в статьях — `CALC_POSTS`
+в `generate-blog.js`. После его правки обновить и статьи: `generate-blog.js <батч> --refresh-existing`, затем
+скопировать `landing/blog/`. Погода по городам (`seed-calc-data.js`) обновляется раз в год — `scripts/build-seed-calc-data.js`.
+
 Требуется миграция `056_crops_slug.sql` (накатывается обычным деплоем `dacha-api`,
 см. выше в этом файле) и один новый location-блок в nginx-конфиге сайта
 (`/etc/nginx/sites-available/dacha`), добавить ПЕРЕД проксирующим `location /`:
